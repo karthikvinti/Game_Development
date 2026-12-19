@@ -1,0 +1,25 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+*.import.cache
+export_presets.cfg
+
+# Blender backups & renders
+*.blend1
+*.blend2
+*.blend@
+/assets/blender/renders/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.tmp
+.vscode/
+.idea/
+
+# Python cache
+__pycache__/
+*.py[cod]

@@ -1,0 +1,593 @@
+[gd_scene load_steps=38 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/lounge.glb" id="1_lounge_glb"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/interactable.gd" id="3_interact"]
+[ext_resource type="Script" path="res://scripts/lobby_hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://scripts/lounge_atmosphere.gd" id="5_atmo"]
+
+[sub_resource type="Environment" id="Environment_lounge"]
+background_mode = 1
+background_color = Color(0.035, 0.055, 0.095, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.22, 0.28, 0.4, 1)
+ambient_light_energy = 0.48
+tonemap_mode = 2
+tonemap_white = 1.15
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.65
+glow_bloom = 0.12
+fog_enabled = true
+fog_light_color = Color(0.14, 0.2, 0.3, 1)
+fog_density = 0.022
+fog_aerial_perspective = 0.35
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(14.5, 0.3, 12.5)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ns"]
+size = Vector3(14.4, 4.4, 0.35)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ew"]
+size = Vector3(0.35, 4.4, 12.4)
+
+[sub_resource type="BoxShape3D" id="Shape_table"]
+size = Vector3(2.9, 0.9, 1.25)
+
+[sub_resource type="BoxShape3D" id="Shape_coffee_table"]
+size = Vector3(1.65, 0.6, 0.95)
+
+[sub_resource type="BoxShape3D" id="Shape_armchair"]
+size = Vector3(0.95, 1.0, 0.9)
+
+[sub_resource type="BoxShape3D" id="Shape_hearth"]
+size = Vector3(2.65, 1.8, 2.35)
+
+[sub_resource type="BoxShape3D" id="Shape_sideboard"]
+size = Vector3(0.8, 1.2, 3.6)
+
+[sub_resource type="BoxShape3D" id="Shape_binder"]
+size = Vector3(0.75, 0.45, 0.65)
+
+[sub_resource type="BoxShape3D" id="Shape_satchel"]
+size = Vector3(0.6, 0.5, 0.45)
+
+[sub_resource type="BoxShape3D" id="Shape_intercom"]
+size = Vector3(0.45, 0.65, 0.55)
+
+[sub_resource type="BoxShape3D" id="Shape_window_hit"]
+size = Vector3(3.4, 2.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="Shape_door"]
+size = Vector3(2.25, 2.55, 0.45)
+
+[sub_resource type="CapsuleShape3D" id="Shape_player"]
+radius = 0.35
+height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="Mat_snow_flake"]
+shading_mode = 0
+albedo_color = Color(0.86, 0.91, 0.98, 0.8)
+
+[sub_resource type="SphereMesh" id="Mesh_snow_flake"]
+material = SubResource("Mat_snow_flake")
+radius = 0.032
+height = 0.064
+radial_segments = 6
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.72, 0.56, 0.46, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Mat_boots"]
+albedo_color = Color(0.11, 0.08, 0.06, 1)
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="Mat_pants_dark"]
+albedo_color = Color(0.12, 0.13, 0.16, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="Mat_lind_parka"]
+albedo_color = Color(0.09, 0.15, 0.27, 1)
+roughness = 0.76
+
+[sub_resource type="StandardMaterial3D" id="Mat_lind_hair"]
+albedo_color = Color(0.68, 0.7, 0.73, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Mat_elena_coat"]
+albedo_color = Color(0.24, 0.27, 0.18, 1)
+roughness = 0.82
+
+[sub_resource type="StandardMaterial3D" id="Mat_elena_hair"]
+albedo_color = Color(0.09, 0.065, 0.055, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Mat_scarf_crimson"]
+albedo_color = Color(0.42, 0.11, 0.12, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_strap_black"]
+albedo_color = Color(0.07, 0.07, 0.08, 1)
+roughness = 0.55
+
+[sub_resource type="CylinderMesh" id="Mesh_leg"]
+top_radius = 0.075
+bottom_radius = 0.062
+height = 0.84
+
+[sub_resource type="BoxMesh" id="Mesh_torso"]
+size = Vector3(0.44, 0.62, 0.26)
+
+[sub_resource type="CylinderMesh" id="Mesh_arm"]
+top_radius = 0.058
+bottom_radius = 0.048
+height = 0.56
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+radius = 0.125
+height = 0.25
+
+[sub_resource type="CylinderMesh" id="Mesh_scarf"]
+top_radius = 0.135
+bottom_radius = 0.145
+height = 0.09
+
+[sub_resource type="SphereMesh" id="Mesh_hair_cap"]
+radius = 0.135
+height = 0.2
+
+[node name="ObservationLounge" type="Node3D"]
+script = ExtResource("5_atmo")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lounge")
+
+[node name="LoungeGeometry" parent="." instance=ExtResource("1_lounge_glb")]
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="MoonlightDir" type="DirectionalLight3D" parent="Lighting"]
+transform = Transform3D(0.766044, -0.321394, 0.55667, 0, 0.866025, 0.5, -0.642788, -0.383022, 0.663414, 0, 8, -10)
+light_color = Color(0.56, 0.72, 0.96, 1)
+light_energy = 1.05
+shadow_enabled = true
+
+[node name="PendantLightNorth" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.38, -1.65)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 3.2
+shadow_enabled = true
+omni_range = 9.0
+omni_attenuation = 1.25
+
+[node name="PendantLightSouth" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.38, 1.35)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 3.0
+shadow_enabled = true
+omni_range = 9.0
+omni_attenuation = 1.25
+
+[node name="StoveFireLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.48, 0.88, -3.28)
+light_color = Color(1, 0.48, 0.16, 1)
+light_energy = 3.6
+shadow_enabled = true
+omni_range = 8.5
+omni_attenuation = 1.2
+
+[node name="FloorLampLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.52, -4.2)
+light_color = Color(1, 0.8, 0.5, 1)
+light_energy = 2.4
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="SconceLightSouth" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.25, 2.32, 4.25)
+light_color = Color(1, 0.75, 0.42, 1)
+light_energy = 1.9
+omni_range = 6.0
+
+[node name="SconceLightNorth" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.25, 2.32, -1.05)
+light_color = Color(1, 0.75, 0.42, 1)
+light_energy = 1.9
+omni_range = 6.0
+
+[node name="ExitSignLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 5.45)
+light_color = Color(1, 0.74, 0.36, 1)
+light_energy = 1.5
+omni_range = 4.5
+
+[node name="ExteriorFX" type="Node3D" parent="."]
+
+[node name="BeaconGlowLight" type="OmniLight3D" parent="ExteriorFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.85, 6.95, -17.5)
+light_color = Color(1, 0.52, 0.14, 1)
+light_energy = 6.0
+omni_range = 28.0
+
+[node name="BlizzardNorth" type="CPUParticles3D" parent="ExteriorFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 5.2, -9.5)
+amount = 260
+lifetime = 4.2
+preprocess = 2.0
+mesh = SubResource("Mesh_snow_flake")
+emission_shape = 3
+emission_box_extents = Vector3(11.0, 1.5, 3.2)
+direction = Vector3(0.85, -0.55, 0.15)
+spread = 22.0
+gravity = Vector3(0.8, -1.4, 0)
+initial_velocity_min = 3.2
+initial_velocity_max = 5.6
+scale_amount_min = 0.6
+scale_amount_max = 1.35
+
+[node name="BlizzardWest" type="CPUParticles3D" parent="ExteriorFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 5.2, 0.5)
+amount = 180
+lifetime = 4.0
+preprocess = 2.0
+mesh = SubResource("Mesh_snow_flake")
+emission_shape = 3
+emission_box_extents = Vector3(2.8, 1.5, 8.5)
+direction = Vector3(0.65, -0.58, 0.45)
+spread = 24.0
+gravity = Vector3(0.7, -1.35, 0.3)
+initial_velocity_min = 2.8
+initial_velocity_max = 5.2
+scale_amount_min = 0.6
+scale_amount_max = 1.3
+
+[node name="Colliders" type="Node3D" parent="."]
+
+[node name="FloorCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FloorCol"]
+shape = SubResource("Shape_floor")
+
+[node name="WallNCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -6.0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallNCol"]
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallSCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 6.0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallSCol"]
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallWCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0, 2.2, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallWCol"]
+shape = SubResource("Shape_wall_ew")
+
+[node name="WallECol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0, 2.2, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallECol"]
+shape = SubResource("Shape_wall_ew")
+
+[node name="TableSouthCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.45, 1.35)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/TableSouthCol"]
+shape = SubResource("Shape_table")
+
+[node name="TableNorthCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.45, -1.65)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/TableNorthCol"]
+shape = SubResource("Shape_table")
+
+[node name="CoffeeTableCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.3, -3.55)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/CoffeeTableCol"]
+shape = SubResource("Shape_coffee_table")
+
+[node name="ArmchairWCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 0.5, -3.65)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/ArmchairWCol"]
+shape = SubResource("Shape_armchair")
+
+[node name="ArmchairECol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 0.5, -3.35)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/ArmchairECol"]
+shape = SubResource("Shape_armchair")
+
+[node name="SideboardCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.32, 0.6, 1.6)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/SideboardCol"]
+shape = SubResource("Shape_sideboard")
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="SurveyBinder" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.58, -3.59)
+script = ExtResource("3_interact")
+display_name = "Glaciology Survey Binder"
+speaker = "Aarav"
+dialogue_text = "Maya's raw ice-core log stamped CRITICAL in red—yet the cover sheet bears Dr. Lind's signature certifying the slope SAFE for drilling."
+grants_clue_id = "snow_report"
+clue_summary = "Raw ice-core sheet says CRITICAL, contradicting Lind's SAFE report."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/SurveyBinder"]
+shape = SubResource("Shape_binder")
+
+[node name="Woodstove" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.9, -3.8)
+script = ExtResource("3_interact")
+display_name = "Cast-Iron Woodstove"
+speaker = "Aarav"
+dialogue_text = "Still roaring hot. A faint acrid smell of burned wax-coated survey paper hangs over the ash lip—and there's a blackened brass binder clip wedged beneath the grate."
+grants_clue_id = "stove_ashes"
+clue_summary = "Someone burned wax-coated survey pages inside the woodstove."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/Woodstove"]
+shape = SubResource("Shape_hearth")
+
+[node name="LindSatchel" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 0.25, -3.15)
+script = ExtResource("3_interact")
+display_name = "Leather Sample Satchel"
+speaker = "Aarav"
+dialogue_text = "Monogrammed 'H.L.' and strapped shut with a brass padlock. A freight tag dangling from the buckle reads: 'Lot #4 — Lower Station Courier'."
+grants_clue_id = "lind_satchel"
+clue_summary = "Lind's locked satchel bears a 'Freight #4' lower-station courier tag."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/LindSatchel"]
+shape = SubResource("Shape_satchel")
+
+[node name="IntercomBox" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.72, 1.56, 3.55)
+script = ExtResource("3_interact")
+display_name = "Rotary PA Intercom"
+speaker = "Aarav"
+dialogue_text = "An amber LED pulses faintly beside the grille. When I press my ear to the copper mesh, there's a rhythmic tape hiss—like a reel looping on a backup circuit."
+grants_clue_id = "lounge_intercom"
+clue_summary = "Lounge intercom emits a steady reel-to-reel tape hiss on backup power."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/IntercomBox"]
+shape = SubResource("Shape_intercom")
+
+[node name="PanoramicWindow" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 1.9, -5.82)
+script = ExtResource("3_interact")
+display_name = "Cliffside Storm Window"
+speaker = "Aarav"
+dialogue_text = "Horizontal snow hammers the glass. Out past the steel terrace rail, the amber cable-car tower beacon blinks alone in the whiteout—nothing's moving tonight."
+grants_clue_id = "cliff_view"
+clue_summary = "Amber cable-car beacon blinks steadily through the whiteout; tram is idle."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/PanoramicWindow"]
+shape = SubResource("Shape_window_hit")
+
+[node name="HenrikLindNPC" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 3.25, 0.0, -2.15)
+script = ExtResource("3_interact")
+prompt_verb = "Speak to"
+display_name = "Dr. Henrik Lind"
+speaker = "Dr. Henrik Lind"
+dialogue_text = "\"Maya was brilliant, Aarav, but careless. Those raw core sheets by the chair? Preliminary noise. Stop rifling through station records before someone accuses you of tampering.\""
+grants_clue_id = "lind_alibi"
+clue_summary = "Dr. Lind dismissed Maya's raw core logs as 'preliminary noise'."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Shape_player")
+
+[node name="LegL" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.42, 0)
+mesh = SubResource("Mesh_leg")
+surface_material_override/0 = SubResource("Mat_pants_dark")
+
+[node name="LegR" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.42, 0)
+mesh = SubResource("Mesh_leg")
+surface_material_override/0 = SubResource("Mat_pants_dark")
+
+[node name="Torso" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+mesh = SubResource("Mesh_torso")
+surface_material_override/0 = SubResource("Mat_lind_parka")
+
+[node name="ArmL" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(0.98, 0.18, 0, -0.18, 0.98, 0, 0, 0, 1, -0.28, 1.12, 0)
+mesh = SubResource("Mesh_arm")
+surface_material_override/0 = SubResource("Mat_lind_parka")
+
+[node name="ArmR" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(0.98, -0.18, 0, 0.18, 0.98, 0, 0, 0, 1, 0.28, 1.12, 0)
+mesh = SubResource("Mesh_arm")
+surface_material_override/0 = SubResource("Mat_lind_parka")
+
+[node name="Collar" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 0)
+mesh = SubResource("Mesh_scarf")
+surface_material_override/0 = SubResource("Mat_boots")
+
+[node name="Head" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, 0)
+mesh = SubResource("Mesh_head")
+surface_material_override/0 = SubResource("Mat_skin")
+
+[node name="Hair" type="MeshInstance3D" parent="Interactables/HenrikLindNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.69, -0.02)
+mesh = SubResource("Mesh_hair_cap")
+surface_material_override/0 = SubResource("Mat_lind_hair")
+
+[node name="ElenaNPC" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, 0.642788, -4.85, 0.0, -2.1)
+script = ExtResource("3_interact")
+prompt_verb = "Speak to"
+display_name = "Elena Morales (Photographer)"
+speaker = "Elena Morales"
+dialogue_text = "\"Keep your voice down. Three nights before Maya vanished, I caught Dr. Lind handing a sealed case to a lower-station courier. Check my tripod SD card once he steps away.\""
+grants_clue_id = "camera_sd"
+clue_summary = "Elena photographed Lind handing a sealed case to a courier 3 nights before Maya vanished."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Shape_player")
+
+[node name="LegL" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.42, 0)
+mesh = SubResource("Mesh_leg")
+surface_material_override/0 = SubResource("Mat_boots")
+
+[node name="LegR" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.42, 0)
+mesh = SubResource("Mesh_leg")
+surface_material_override/0 = SubResource("Mat_boots")
+
+[node name="Torso" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
+mesh = SubResource("Mesh_torso")
+surface_material_override/0 = SubResource("Mat_elena_coat")
+
+[node name="ArmL" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(0.98, 0.16, 0, -0.16, 0.98, 0, 0, 0, 1, -0.26, 1.1, 0)
+mesh = SubResource("Mesh_arm")
+surface_material_override/0 = SubResource("Mat_elena_coat")
+
+[node name="ArmR" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(0.98, -0.16, 0, 0.16, 0.98, 0, 0, 0, 1, 0.26, 1.1, 0)
+mesh = SubResource("Mesh_arm")
+surface_material_override/0 = SubResource("Mat_elena_coat")
+
+[node name="Scarf" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, 0)
+mesh = SubResource("Mesh_scarf")
+surface_material_override/0 = SubResource("Mat_scarf_crimson")
+
+[node name="Head" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("Mesh_head")
+surface_material_override/0 = SubResource("Mat_skin")
+
+[node name="Hair" type="MeshInstance3D" parent="Interactables/ElenaNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, -0.04)
+mesh = SubResource("Mesh_hair_cap")
+surface_material_override/0 = SubResource("Mat_elena_hair")
+
+[node name="LobbyReturnDoor" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 5.82)
+script = ExtResource("3_interact")
+prompt_verb = "Enter"
+display_name = "Grand Lobby"
+target_scene = "res://scenes/lobby.tscn"
+target_spawn = "FromLounge"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/LobbyReturnDoor"]
+shape = SubResource("Shape_door")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="FromLobby" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 4.4)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 4.4)
+script = ExtResource("2_player")
+
+[node name="Col" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Shape_player")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+fov = 68.0
+
+[node name="Flashlight" type="SpotLight3D" parent="Player/Head"]
+visible = false
+light_color = Color(0.95, 0.92, 0.84, 1)
+light_energy = 3.2
+shadow_enabled = true
+spot_range = 15.0
+spot_angle = 30.0
+
+[node name="InteractRay" type="RayCast3D" parent="Player/Head"]
+target_position = Vector3(0, 0, -4.5)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("4_hud")
+room_title = "DINING HALL & OBSERVATION LOUNGE"
+room_subtitle = "Kestrel Ridge Station — West Wing"
+
+[node name="Crosshair" type="ColorRect" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+color = Color(0.92, 0.86, 0.72, 0.85)
+
+[node name="ClueCounter" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 200.0
+offset_bottom = 46.0
+text = "CLUES: 0"
+
+[node name="ControlsHint" type="Label" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -460.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 46.0
+horizontal_alignment = 2
+text = "WASD Move · F Torch · E Interact · TAB Notes · ESC Cursor"
+
+[node name="PromptLabel" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -140.0
+offset_right = 260.0
+offset_bottom = -110.0
+horizontal_alignment = 1
+
+[node name="DialoguePanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -102.0
+offset_right = 380.0
+offset_bottom = -18.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/DialoguePanel"]
+layout_mode = 2
+
+[node name="SpeakerLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
+layout_mode = 2
+text = "AARAV"
+
+[node name="TextLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
+layout_mode = 2
+autowrap_mode = 2
+text = ""

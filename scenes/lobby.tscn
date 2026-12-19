@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactable.gd" id="2_interact"]
@@ -78,6 +78,9 @@ height = 1.72
 
 [sub_resource type="BoxShape3D" id="Shape_door"]
 size = Vector3(1.2, 2.3, 0.3)
+
+[sub_resource type="BoxShape3D" id="Shape_door_west"]
+size = Vector3(0.35, 2.4, 1.5)
 
 [node name="GrandLobby" type="Node3D"]
 
@@ -267,6 +270,47 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, -0.05, 0.11)
 size = Vector3(0.06, 0.18, 0.08)
 material = SubResource("Mat_brass")
 
+[node name="LoungeDoor" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.82, 1.2, 0.0)
+script = ExtResource("2_interact")
+prompt_verb = "Enter"
+display_name = "Dining Hall & Observation Lounge"
+target_scene = "res://scenes/lounge.tscn"
+target_spawn = "FromLobby"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/LoungeDoor"]
+shape = SubResource("Shape_door_west")
+
+[node name="Frame" type="CSGBox3D" parent="Interactables/LoungeDoor"]
+size = Vector3(0.14, 2.52, 1.66)
+material = SubResource("Mat_wood_dark")
+
+[node name="Panel" type="CSGBox3D" parent="Interactables/LoungeDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, -0.04, 0)
+size = Vector3(0.12, 2.36, 1.44)
+material = SubResource("Mat_wood_warm")
+
+[node name="BrassHandle" type="CSGBox3D" parent="Interactables/LoungeDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, -0.08, 0.5)
+size = Vector3(0.06, 0.24, 0.06)
+material = SubResource("Mat_brass")
+
+[node name="Transom" type="CSGBox3D" parent="Interactables/LoungeDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 1.42, 0)
+size = Vector3(0.08, 0.18, 0.72)
+material = SubResource("Mat_bulb")
+
+[node name="LoungeDoorLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.25, 2.6, 0.0)
+light_color = Color(1, 0.76, 0.42, 1)
+light_energy = 1.8
+omni_range = 5.5
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="FromLounge" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -4.2, 0.95, 0.0)
+
 [node name="Player" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 2.8)
 script = ExtResource("1_player")
@@ -292,6 +336,8 @@ target_position = Vector3(0, 0, -4.5)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("3_hud")
+room_title = "GRAND LOBBY"
+room_subtitle = "Kestrel Ridge Station — Main Entrance"
 
 [node name="Crosshair" type="ColorRect" parent="HUD"]
 anchors_preset = 8
@@ -316,12 +362,12 @@ text = "CLUES: 0"
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -320.0
+offset_left = -460.0
 offset_top = 18.0
 offset_right = -20.0
 offset_bottom = 46.0
 horizontal_alignment = 2
-text = "WASD Move · F Torch · E Inspect · ESC Cursor"
+text = "WASD Move · F Torch · E Interact · TAB Notes · ESC Cursor"
 
 [node name="PromptLabel" type="Label" parent="HUD"]
 anchors_preset = 7

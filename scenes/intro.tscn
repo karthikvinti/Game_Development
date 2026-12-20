@@ -1,0 +1,256 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/lounge.glb" id="1_lounge_glb"]
+[ext_resource type="Script" path="res://scripts/intro.gd" id="2_intro"]
+
+[sub_resource type="Environment" id="Environment_intro"]
+background_mode = 1
+background_color = Color(0.03, 0.05, 0.09, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.2, 0.26, 0.38, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.65
+fog_enabled = true
+fog_light_color = Color(0.14, 0.2, 0.3, 1)
+fog_density = 0.026
+
+[sub_resource type="StandardMaterial3D" id="Mat_snow"]
+shading_mode = 0
+albedo_color = Color(0.86, 0.91, 0.98, 0.8)
+
+[sub_resource type="SphereMesh" id="Mesh_snow"]
+material = SubResource("Mat_snow")
+radius = 0.032
+height = 0.064
+radial_segments = 6
+rings = 4
+
+[sub_resource type="StyleBoxFlat" id="Style_card"]
+bg_color = Color(0.05, 0.07, 0.11, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.82, 0.64, 0.34, 0.55)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="Intro" type="Node3D"]
+script = ExtResource("2_intro")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_intro")
+
+[node name="LoungeBackdrop" parent="." instance=ExtResource("1_lounge_glb")]
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.321394, 0.55667, 0, 0.866025, 0.5, -0.642788, -0.383022, 0.663414, 0, 8, -10)
+light_color = Color(0.55, 0.72, 0.96, 1)
+light_energy = 1.0
+
+[node name="StoveLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.48, 0.92, -3.28)
+light_color = Color(1, 0.48, 0.16, 1)
+light_energy = 3.4
+omni_range = 9.0
+
+[node name="PendantWarm" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.38, -1.65)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 3.0
+omni_range = 9.5
+
+[node name="Blizzard" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 5.2, -9.5)
+amount = 220
+lifetime = 4.2
+preprocess = 2.0
+mesh = SubResource("Mesh_snow")
+emission_shape = 3
+emission_box_extents = Vector3(11, 1.5, 3.2)
+direction = Vector3(0.85, -0.55, 0.15)
+spread = 22.0
+gravity = Vector3(0.8, -1.4, 0)
+initial_velocity_min = 3.2
+initial_velocity_max = 5.4
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1.95, 3.2)
+fov = 62.0
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="StoryPanel" type="PanelContainer" parent="UI"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -215.0
+offset_right = 360.0
+offset_bottom = 215.0
+theme_override_styles/panel = SubResource("Style_card")
+
+[node name="Margin" type="MarginContainer" parent="UI/StoryPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 28
+
+[node name="VBox" type="VBoxContainer" parent="UI/StoryPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Eyebrow" type="Label" parent="UI/StoryPanel/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 13
+modulate = Color(0.92, 0.74, 0.4, 0.92)
+text = "KESTREL RIDGE STATION  ·  A 3D MYSTERY"
+
+[node name="Title" type="Label" parent="UI/StoryPanel/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 38
+text = "WHITEOUT: STATION 9"
+
+[node name="StoryText" type="Label" parent="UI/StoryPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+text = "Three months ago, your younger sister Maya Rao vanished at this isolated alpine hotel during a whiteout storm.
+
+Tonight, her voice crackled back over the hotel's emergency intercom — warning you not to trust the 'SAFE' report.
+
+Explore the Grand Lobby, Observation Lounge, and Boiler Room. Question the guests, collect clues, and uncover what happened before sunrise."
+
+[node name="HintLine" type="Label" parent="UI/StoryPanel/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 13
+modulate = Color(0.76, 0.8, 0.86, 0.82)
+text = "New player? Click 'How To Play' to see full mouse (X/Y/Z), arrow & touchpad controls."
+
+[node name="BtnRow" type="HBoxContainer" parent="UI/StoryPanel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="HowToBtn" type="Button" parent="UI/StoryPanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(180, 44)
+layout_mode = 2
+text = "HOW TO PLAY"
+
+[node name="StartBtn" type="Button" parent="UI/StoryPanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(230, 44)
+layout_mode = 2
+text = "START INVESTIGATION  ▸"
+
+[node name="GuidePanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -390.0
+offset_top = -238.0
+offset_right = 390.0
+offset_bottom = 238.0
+theme_override_styles/panel = SubResource("Style_card")
+
+[node name="Margin" type="MarginContainer" parent="UI/GuidePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 34
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="UI/GuidePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="Label" parent="UI/GuidePanel/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+modulate = Color(0.96, 0.8, 0.46, 1)
+text = "HOW TO PLAY  ·  CONTROLS GUIDE"
+
+[node name="GoalText" type="Label" parent="UI/GuidePanel/Margin/VBox"]
+layout_mode = 2
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "GOAL: Talk to Nadia Novak in the Grand Lobby, investigate clues across all 3 rooms, then solve the Boiler Room breaker panel (exactly 55 kW) to unlock the hidden Lower Shaft Hatch."
+
+[node name="Grid" type="VBoxContainer" parent="UI/GuidePanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="C1" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "•  WALK (X / Z):  W A S D   or   Arrow Keys (↑ ↓ ← →)   or   On-screen ▲ ▼ ◀ ▶ pad"
+
+[node name="C2" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "•  MOUSE LOOK (Yaw / Pitch):  Move mouse freely, or Left-Drag when cursor is visible"
+
+[node name="C3" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "•  MOUSE MOVE Z (Forward / Back):  Scroll Mouse Wheel Up / Down (or 2-finger scroll)"
+
+[node name="C4" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "•  MOUSE MOVE X & Y (Strafe / Height):  Right-Click Drag or Middle-Click Drag  (R resets height)"
+
+[node name="C5" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "•  INTERACT / TALK / DOORS:  Press E   or   Click directly on any person/object with cursor"
+
+[node name="C6" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "•  TOOLS:  F = Flashlight   ·   TAB / J = Case Notebook   ·   H = Help   ·   ESC = Toggle Cursor"
+
+[node name="BtnRow" type="HBoxContainer" parent="UI/GuidePanel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="BackBtn" type="Button" parent="UI/GuidePanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+text = "← BACK"
+
+[node name="PlayBtn" type="Button" parent="UI/GuidePanel/Margin/VBox/BtnRow"]
+custom_minimum_size = Vector2(240, 44)
+layout_mode = 2
+text = "ENTER GRAND LOBBY  ▸"
+
+[node name="FadeRect" type="ColorRect" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.05, 1)
+
+[connection signal="pressed" from="UI/StoryPanel/Margin/VBox/BtnRow/HowToBtn" to="." method="_on_how_to_play_pressed"]
+[connection signal="pressed" from="UI/StoryPanel/Margin/VBox/BtnRow/StartBtn" to="." method="_on_start_pressed"]
+[connection signal="pressed" from="UI/GuidePanel/Margin/VBox/BtnRow/BackBtn" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="UI/GuidePanel/Margin/VBox/BtnRow/PlayBtn" to="." method="_on_start_pressed"]

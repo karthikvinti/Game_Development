@@ -228,14 +228,13 @@ material = SubResource("Mat_clock")
 [node name="NadiaNPC" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -3.55)
 script = ExtResource("5_npc")
+gesture_style = "guarded"
+shoulder_height = 1.365
+neck_height = 1.46
 display_name = "Nadia Novak (Caretaker)"
 prompt_verb = "Speak to"
 speaker = "Nadia Novak"
 dialogue_text = "\"You missed the storm window by ten minutes. Take a room upstairs—and stay out of the boiler corridor.\""
-conversation_lines = PackedStringArray("\"You missed the storm window by ten minutes, Aarav. We're sealed in on Kestrel Ridge until morning.\"", "\"Your sister? Maya packed out before the autumn freeze. Whatever came through your radio was just old wiring.\"", "\"Wait—you noticed the lobby clock? A surge froze it at 22:18 three weeks back. Doesn't mean a thing.\"", "\"Take a warm seat in the Observation Lounge to the West if you like... just stay out of the Boiler Room downstairs.\"")
-gesture_style = "guarded"
-shoulder_height = 1.365
-neck_height = 1.46
 grants_clue_id = "nadia_warning"
 clue_summary = "Nadia insisted Maya left before winter and warned Aarav away from the Boiler Room."
 

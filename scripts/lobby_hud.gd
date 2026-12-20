@@ -27,9 +27,11 @@ var _pending_clue_summary: String = ""
 # Dynamic UI references
 var fade_rect: ColorRect
 var room_banner: Label
+var objective_label: Label
 var toast_label: Label
 var notebook_panel: PanelContainer
 var notebook_list: Label
+var help_panel: PanelContainer
 var next_btn: Button
 var line_progress_label: Label
 
@@ -45,9 +47,11 @@ signal virtual_torch_pressed()
 func _ready() -> void:
 	prompt_label.text = ""
 	dialogue_panel.visible = false
-	controls_hint.text = "WASD/Arrows Move · Drag Look · F Torch · E Talk · TAB Notes"
+	controls_hint.text = "WASD/Arrows · Mouse X/Y/Z (Scroll Z, R-Drag X/Y) · E Talk · H Help"
+	controls_hint.offset_left = -560.0
 	_build_dynamic_ui()
 	_update_clue_label()
+	_update_objective()
 	GameState.mark_visited(room_title)
 	_show_room_banner()
 	_fade_in()
@@ -77,15 +81,39 @@ func _build_dynamic_ui() -> void:
 	room_banner.modulate = Color(0.95, 0.9, 0.78, 0.0)
 	add_child(room_banner)
 
-	# Clue toast (top-left under counter)
+	# Beginner-friendly live Objective Hint (top-left under clue count)
+	objective_label = Label.new()
+	objective_label.offset_left = 20.0
+	objective_label.offset_top = 44.0
+	objective_label.offset_right = 520.0
+	objective_label.offset_bottom = 70.0
+	objective_label.add_theme_font_size_override("font_size", 13)
+	objective_label.modulate = Color(0.84, 0.9, 0.96, 0.88)
+	add_child(objective_label)
+
+	# Clue toast (top-left under objective)
 	toast_label = Label.new()
 	toast_label.offset_left = 20.0
-	toast_label.offset_top = 48.0
-	toast_label.offset_right = 500.0
-	toast_label.offset_bottom = 80.0
+	toast_label.offset_top = 72.0
+	toast_label.offset_right = 540.0
+	toast_label.offset_bottom = 102.0
 	toast_label.add_theme_font_size_override("font_size", 14)
 	toast_label.modulate = Color(1.0, 0.82, 0.45, 0.0)
 	add_child(toast_label)
+
+	# Compact top-right Help button (clickable with mouse/touchpad)
+	var help_btn := Button.new()
+	help_btn.anchor_left = 1.0
+	help_btn.anchor_right = 1.0
+	help_btn.offset_left = -112.0
+	help_btn.offset_top = 48.0
+	help_btn.offset_right = -20.0
+	help_btn.offset_bottom = 78.0
+	help_btn.text = "[H] Help"
+	help_btn.focus_mode = Control.FOCUS_NONE
+	help_btn.modulate = Color(1, 1, 1, 0.8)
+	help_btn.pressed.connect(toggle_help)
+	add_child(help_btn)
 
 	# Conversation footer row inside DialoguePanel
 	var vbox := $DialoguePanel/VBox as VBoxContainer
@@ -106,13 +134,12 @@ func _build_dynamic_ui() -> void:
 	footer.add_child(next_btn)
 	vbox.add_child(footer)
 
-	# Make DialoguePanel slightly taller for comfortable live sentences
 	dialogue_panel.offset_top = -128.0
 	dialogue_panel.offset_bottom = -16.0
 	prompt_label.offset_top = -164.0
 	prompt_label.offset_bottom = -134.0
 
-	# Translucent On-Screen D-Pad (bottom-left) for Arrows / Touchpad / Touch users
+	# Translucent On-Screen D-Pad (bottom-left)
 	var pad_anchor := Control.new()
 	pad_anchor.anchor_top = 1.0
 	pad_anchor.anchor_bottom = 1.0
@@ -148,7 +175,7 @@ func _build_dynamic_ui() -> void:
 	pad_anchor.add_child(btn_left)
 	pad_anchor.add_child(btn_right)
 
-	# Compact Action Buttons (bottom-right) for Touchpad / Touch users
+	# Compact Action Buttons (bottom-right)
 	var act_anchor := Control.new()
 	act_anchor.anchor_left = 1.0
 	act_anchor.anchor_right = 1.0
@@ -207,6 +234,48 @@ func _build_dynamic_ui() -> void:
 	nb_vbox.add_child(notebook_list)
 	add_child(notebook_panel)
 
+	# Quick In-Game Help / Controls Overlay ([H])
+	help_panel = PanelContainer.new()
+	help_panel.anchor_left = 0.5
+	help_panel.anchor_top = 0.5
+	help_panel.anchor_right = 0.5
+	help_panel.anchor_bottom = 0.5
+	help_panel.offset_left = -350.0
+	help_panel.offset_top = -185.0
+	help_panel.offset_right = 350.0
+	help_panel.offset_bottom = 185.0
+	help_panel.visible = false
+
+	var h_margin := MarginContainer.new()
+	h_margin.add_theme_constant_override("margin_left", 24)
+	h_margin.add_theme_constant_override("margin_right", 24)
+	h_margin.add_theme_constant_override("margin_top", 20)
+	h_margin.add_theme_constant_override("margin_bottom", 18)
+	help_panel.add_child(h_margin)
+
+	var h_vbox := VBoxContainer.new()
+	h_vbox.add_theme_constant_override("separation", 10)
+	h_margin.add_child(h_vbox)
+
+	var h_title := Label.new()
+	h_title.text = "QUICK CONTROLS GUIDE  [H / ESC to Close]"
+	h_title.add_theme_font_size_override("font_size", 18)
+	h_title.modulate = Color(0.96, 0.82, 0.52, 1.0)
+	h_vbox.add_child(h_title)
+
+	var h_body := Label.new()
+	h_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h_body.add_theme_font_size_override("font_size", 14)
+	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• MOUSE LOOK (Yaw/Pitch): Move mouse freely, or Left-Drag when cursor shows\n• MOUSE MOVE Z (Forward/Back): Scroll Mouse Wheel Up / Down (or 2-finger scroll)\n• MOUSE MOVE X & Y (Strafe / Height): Right-Click Drag or Middle-Click Drag\n• RESET VIEW HEIGHT: Press R\n• INTERACT / TALK / DOORS: Press E  or  Click directly on any person/object\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  ESC = Toggle Cursor"
+	h_vbox.add_child(h_body)
+
+	var h_close := Button.new()
+	h_close.text = "Got It — Resume Game"
+	h_close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	h_close.pressed.connect(toggle_help)
+	h_vbox.add_child(h_close)
+	add_child(help_panel)
+
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -218,6 +287,30 @@ func get_virtual_move_vector() -> Vector2:
 	var x: float = (1.0 if pad_right else 0.0) - (1.0 if pad_left else 0.0)
 	var y: float = (1.0 if pad_down else 0.0) - (1.0 if pad_up else 0.0)
 	return Vector2(x, y)
+
+func _update_objective() -> void:
+	if not objective_label:
+		return
+	var r := room_title.to_upper()
+	if r.find("LOBBY") != -1:
+		if not GameState.clues_found.has("nadia_warning"):
+			objective_label.text = "GOAL: Talk to Nadia Novak behind the reception desk [E]"
+		elif not GameState.clues_found.has("lobby_clock") or not GameState.clues_found.has("guest_ledger"):
+			objective_label.text = "GOAL: Inspect the Guest Ledger & Frozen Clock (22:18)"
+		else:
+			objective_label.text = "GOAL: Explore Lounge (West door) or Boiler Room (North-East door)"
+	elif r.find("LOUNGE") != -1:
+		if not GameState.clues_found.has("snow_report"):
+			objective_label.text = "GOAL: Inspect the survey binder on the coffee table & talk to Elena / Dr. Lind"
+		else:
+			objective_label.text = "GOAL: Return to Lobby & enter the Boiler Room (North-East door)"
+	elif r.find("BOILER") != -1:
+		if not GameState.boiler_power_balanced:
+			objective_label.text = "GOAL: Talk to Soren & flip East-wall relays to exactly 55 kW"
+		else:
+			objective_label.text = "GOAL: Inspect the unlocked Lower Shaft Hatch (North-East wall)!"
+	else:
+		objective_label.text = ""
 
 func _fade_in() -> void:
 	var tw := create_tween()
@@ -237,7 +330,6 @@ func _show_room_banner() -> void:
 	tw.tween_property(room_banner, "modulate:a", 0.0, 1.0)
 
 func _process(delta: float) -> void:
-	# Live streaming typewriter sentence update
 	if _is_typing and dialogue_panel.visible:
 		_shown_chars += delta * chars_per_second
 		var count: int = int(_shown_chars)
@@ -251,7 +343,6 @@ func _process(delta: float) -> void:
 				auto_close_timer = 7.5
 		else:
 			text_label.text = _full_text.substr(0, count)
-			# Keep active NPC gesturing while sentences stream live!
 			if _active_npc and _active_npc.has_method("start_talking"):
 				_active_npc.start_talking(0.5)
 	elif dialogue_panel.visible and auto_close_timer > 0.0:
@@ -292,7 +383,6 @@ func show_dialogue(data: Dictionary) -> void:
 	dialogue_panel.visible = true
 	_start_current_line()
 
-	# Record clue immediately when starting inspection (or when conversation begins)
 	if _pending_clue_id != "" and _active_lines.size() == 1:
 		_commit_pending_clue()
 
@@ -342,6 +432,7 @@ func _commit_pending_clue() -> void:
 		toast_timer = 4.5
 	_pending_clue_id = ""
 	_pending_clue_summary = ""
+	_update_objective()
 
 func _close_dialogue() -> void:
 	dialogue_panel.visible = false
@@ -354,9 +445,14 @@ func _close_dialogue() -> void:
 func is_notebook_open() -> bool:
 	return notebook_panel != null and notebook_panel.visible
 
+func is_help_open() -> bool:
+	return help_panel != null and help_panel.visible
+
 func toggle_notebook() -> void:
 	if not notebook_panel:
 		return
+	if help_panel and help_panel.visible:
+		help_panel.visible = false
 	notebook_panel.visible = not notebook_panel.visible
 	if notebook_panel.visible:
 		_refresh_notebook()
@@ -364,9 +460,20 @@ func toggle_notebook() -> void:
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func toggle_help() -> void:
+	if not help_panel:
+		return
+	if notebook_panel and notebook_panel.visible:
+		notebook_panel.visible = false
+	help_panel.visible = not help_panel.visible
+	if help_panel.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _refresh_notebook() -> void:
 	if GameState.clues_found.is_empty():
-		notebook_list.text = "No clues recorded yet.\nExplore Kestrel Ridge Station and press [E] to inspect objects and speak with guests."
+		notebook_list.text = "No clues recorded yet.\nExplore Kestrel Ridge Station and press [E] (or click) to inspect objects and speak with guests."
 		return
 	var lines: PackedStringArray = []
 	var idx := 1

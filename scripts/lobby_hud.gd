@@ -50,7 +50,7 @@ signal virtual_inspect_pressed()
 func _ready() -> void:
 	prompt_label.text = ""
 	dialogue_panel.visible = false
-	controls_hint.text = "WASD/Arrows Walk · [V] 3D Room Inspect (X/Y/Z) · E Talk · H Help"
+	controls_hint.text = "WASD/Arrows Walk · [V] Room Rotate · E/Enter Talk · H Help"
 	controls_hint.offset_left = -560.0
 	_build_dynamic_ui()
 	_update_clue_label()
@@ -203,7 +203,7 @@ func _build_dynamic_ui() -> void:
 	act_anchor.offset_bottom = -16.0
 	add_child(act_anchor)
 
-	var btn_talk := _make_pad_button("E  Talk", Vector2(0, 0), Vector2(142, 42))
+	var btn_talk := _make_pad_button("E / Enter  Talk", Vector2(0, 0), Vector2(148, 42))
 	btn_talk.add_theme_font_size_override("font_size", 14)
 	btn_talk.pressed.connect(func() -> void: emit_signal("virtual_interact_pressed"))
 
@@ -282,7 +282,7 @@ func _build_dynamic_ui() -> void:
 	var h_body := Label.new()
 	h_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h_body.add_theme_font_size_override("font_size", 14)
-	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• 3D ROOM INSPECT (Godot-style!): Press V (or click [V] 3D Inspect)!\n    Then drag to rotate the ENTIRE room — pick X, Y, Z, or FREE orbit!\n• FIRST-PERSON LOOK: Move mouse or Left-Drag · Scroll Wheel = Zoom\n• INTERACT / TALK / DOORS: Press E  or  Click directly on any person/object\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Cursor"
+	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• ROTATE ROOM: Press V (or click [V] 3D Inspect) — drag to spin clean 3D room!\n    Lock X, Y, Z axes or FREE orbit · Scroll = Zoom · G = Toggle axis lines\n• FIRST-PERSON LOOK: Move mouse or Left-Drag · Scroll Wheel = Zoom\n• INTERACT / TALK / DOORS: Press E or Enter  ·  or Click directly on objects\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Cursor"
 	h_vbox.add_child(h_body)
 
 	var h_close := Button.new()
@@ -427,11 +427,11 @@ func _update_footer() -> void:
 	else:
 		line_progress_label.text = "LIVE"
 	if _is_typing:
-		next_btn.text = "[E] Skip ▸"
+		next_btn.text = "[E / Enter] Skip ▸"
 	elif _line_index < total - 1:
-		next_btn.text = "[E] Next ▸"
+		next_btn.text = "[E / Enter] Next ▸"
 	else:
-		next_btn.text = "[E] Close"
+		next_btn.text = "[E / Enter] Close"
 
 func advance_dialogue() -> void:
 	if not dialogue_panel.visible:

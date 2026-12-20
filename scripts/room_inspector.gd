@@ -1,13 +1,14 @@
 extends Node3D
 
 @export var center_point: Vector3 = Vector3(0.0, 1.35, 0.0)
-@export var default_angles_deg: Vector3 = Vector3(-28.0, 38.0, 0.0)
-@export var default_distance: float = 12.5
+@export var default_angles_deg: Vector3 = Vector3(-24.0, 32.0, 0.0)
+@export var default_distance: float = 10.2
 @export var min_distance: float = 3.2
 @export var max_distance: float = 24.0
 @export var orbit_speed: float = 0.0085
 
 var is_active: bool = false
+var show_axes: bool = false
 var axis_mode: String = "FREE" # "FREE", "X", "Y", "Z"
 var angles_deg: Vector3 = Vector3(-28.0, 38.0, 0.0)
 var distance: float = 12.5
@@ -181,6 +182,12 @@ func _build_ui_bar() -> void:
 	reset_btn.pressed.connect(reset_view)
 	row.add_child(reset_btn)
 
+	var axes_btn := Button.new()
+	axes_btn.text = "Axes [G]"
+	axes_btn.focus_mode = Control.FOCUS_NONE
+	axes_btn.pressed.connect(toggle_axes)
+	row.add_child(axes_btn)
+
 	var exit_btn := Button.new()
 	exit_btn.text = "Exit [V]"
 	exit_btn.focus_mode = Control.FOCUS_NONE
@@ -207,13 +214,18 @@ func reset_view() -> void:
 	_apply_transform()
 	_update_readout()
 
+func toggle_axes() -> void:
+	show_axes = not show_axes
+	if _axis_root:
+		_axis_root.visible = is_active and show_axes
+
 func toggle() -> void:
 	is_active = not is_active
 	_dragging = false
 	set_process(is_active)
 
 	if _axis_root:
-		_axis_root.visible = is_active
+		_axis_root.visible = is_active and show_axes
 	if _ui_bar:
 		_ui_bar.visible = is_active
 
@@ -248,6 +260,9 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		if event.keycode == KEY_R:
 			reset_view()
+			return true
+		if event.keycode == KEY_G:
+			toggle_axes()
 			return true
 		if event.keycode == KEY_ESCAPE or event.keycode == KEY_V:
 			toggle()

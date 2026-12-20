@@ -218,7 +218,7 @@ func _update_prompt() -> void:
 			var verb: String = "Inspect"
 			if "prompt_verb" in target and target.prompt_verb != "":
 				verb = target.prompt_verb
-			hud.set_prompt("[E / Click] %s: %s" % [verb, target.display_name])
+			hud.set_prompt("[E / Enter / Click] %s: %s" % [verb, target.display_name])
 			return
 	hud.set_prompt("")
 

@@ -219,7 +219,7 @@ text = "•  AXIS LOCK IN INSPECT:  Click X-Axis, Y-Axis, Z-Axis, or FREE Orbit 
 [node name="C5" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  INTERACT / TALK / DOORS:  Press E   or   Click directly on any person/object with cursor"
+text = "•  INTERACT / TALK / DOORS:  Press E or Enter   or   Click directly on any person/object"
 
 [node name="C6" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2

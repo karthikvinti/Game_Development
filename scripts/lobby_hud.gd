@@ -46,11 +46,12 @@ var pad_right: bool = false
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
 signal virtual_inspect_pressed()
+signal virtual_camera_pressed()
 
 func _ready() -> void:
 	prompt_label.text = ""
 	dialogue_panel.visible = false
-	controls_hint.text = "WASD/Arrows Walk · [V] Room Rotate · E/Enter Talk · H Help"
+	controls_hint.text = "WASD/Arrows Walk · C / 1-6 Angles · V Rotate · E/Enter Talk · H Help"
 	controls_hint.offset_left = -560.0
 	_build_dynamic_ui()
 	_update_clue_label()
@@ -104,7 +105,20 @@ func _build_dynamic_ui() -> void:
 	toast_label.modulate = Color(1.0, 0.82, 0.45, 0.0)
 	add_child(toast_label)
 
-	# Compact top-right buttons: [V] 3D Inspect & [H] Help
+	# Compact top-right buttons: [C] Cam Angle, [V] 3D Inspect & [H] Help
+	var cam_btn := Button.new()
+	cam_btn.anchor_left = 1.0
+	cam_btn.anchor_right = 1.0
+	cam_btn.offset_left = -384.0
+	cam_btn.offset_top = 48.0
+	cam_btn.offset_right = -264.0
+	cam_btn.offset_bottom = 78.0
+	cam_btn.text = "[C] Cam Angle"
+	cam_btn.focus_mode = Control.FOCUS_NONE
+	cam_btn.modulate = Color(0.84, 0.94, 1.0, 0.92)
+	cam_btn.pressed.connect(func() -> void: emit_signal("virtual_camera_pressed"))
+	add_child(cam_btn)
+
 	var inspect_btn := Button.new()
 	inspect_btn.anchor_left = 1.0
 	inspect_btn.anchor_right = 1.0
@@ -282,7 +296,7 @@ func _build_dynamic_ui() -> void:
 	var h_body := Label.new()
 	h_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h_body.add_theme_font_size_override("font_size", 14)
-	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• ROTATE ROOM: Press V (or click [V] 3D Inspect) — drag to spin clean 3D room!\n    Lock X, Y, Z axes or FREE orbit · Scroll = Zoom · G = Toggle axis lines\n• FIRST-PERSON LOOK: Move mouse or Left-Drag · Scroll Wheel = Zoom\n• INTERACT / TALK / DOORS: Press E or Enter  ·  or Click directly on objects\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Cursor"
+	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• CAMERA ANGLES: Press C to cycle, or keys 1-6 (Player, Corner, Top-Down, Front, Side, Close-Up)\n• ROTATE ROOM: Press V (or click [V] 3D Inspect) — drag to spin clean 3D room!\n    Lock X, Y, Z axes or FREE orbit · Scroll = Zoom · G = Toggle axis lines\n• INTERACT / TALK / DOORS: Press E or Enter  ·  or Click directly on objects\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Cursor"
 	h_vbox.add_child(h_body)
 
 	var h_close := Button.new()
@@ -299,13 +313,17 @@ func _build_dynamic_ui() -> void:
 	fade_rect.color = Color(0.02, 0.03, 0.05, 1.0)
 	add_child(fade_rect)
 
-func set_inspect_mode_ui(active: bool) -> void:
+func set_inspect_mode_ui(active: bool, angle_name: String = "") -> void:
 	if pad_anchor:
 		pad_anchor.visible = not active
 	if act_anchor:
 		act_anchor.visible = not active
 	if active and dialogue_panel.visible:
 		_close_dialogue()
+	if angle_name != "" and toast_label:
+		toast_label.text = "CAMERA: %s" % angle_name.to_upper()
+		toast_label.modulate.a = 1.0
+		toast_timer = 2.4
 
 func get_virtual_move_vector() -> Vector2:
 	var x: float = (1.0 if pad_right else 0.0) - (1.0 if pad_left else 0.0)

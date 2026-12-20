@@ -1,17 +1,19 @@
 extends Node3D
 
-@export var center_point: Vector3 = Vector3(0.0, 1.35, 0.0)
+@export var default_center: Vector3 = Vector3(0.0, 1.35, 0.0)
 @export var default_angles_deg: Vector3 = Vector3(-24.0, 32.0, 0.0)
 @export var default_distance: float = 10.2
-@export var min_distance: float = 3.2
+@export var min_distance: float = 3.0
 @export var max_distance: float = 24.0
 @export var orbit_speed: float = 0.0085
 
 var is_active: bool = false
 var show_axes: bool = false
 var axis_mode: String = "FREE" # "FREE", "X", "Y", "Z"
-var angles_deg: Vector3 = Vector3(-28.0, 38.0, 0.0)
-var distance: float = 12.5
+var current_preset: int = 0    # 0=Player, 1=Corner, 2=Top-Down, 3=Front, 4=Side, 5=Close-Up
+var center_point: Vector3 = Vector3(0.0, 1.35, 0.0)
+var angles_deg: Vector3 = Vector3(-24.0, 32.0, 0.0)
+var distance: float = 10.2
 
 var _pivot: Node3D
 var _cam: Camera3D
@@ -22,7 +24,10 @@ var _root_scene: Node3D
 var _ui_bar: PanelContainer
 var _readout: Label
 var _axis_buttons: Dictionary = {}
+var _preset_buttons: Array[Button] = []
 var _dragging: bool = false
+var _glide_tween: Tween = null
+var _presets: Array[Dictionary] = []
 
 # Cutaway wall/ceiling buckets (node -> original visible state)
 var _buckets: Dictionary = {
@@ -41,8 +46,10 @@ func setup(player_cam: Camera3D, hud_node: CanvasLayer) -> void:
 	if _root_scene == null:
 		_root_scene = get_parent() as Node3D
 
+	center_point = default_center
 	angles_deg = default_angles_deg
 	distance = default_distance
+	_build_presets()
 
 	_pivot = Node3D.new()
 	_pivot.name = "InspectorPivot"
@@ -60,6 +67,80 @@ func setup(player_cam: Camera3D, hud_node: CanvasLayer) -> void:
 	_build_ui_bar()
 	_apply_transform()
 	set_process(false)
+
+func _build_presets() -> void:
+	var closeup_center := Vector3(-2.1, 1.25, -3.0)
+	var closeup_angles := Vector3(-16.0, 22.0, 0.0)
+	var closeup_dist := 4.4
+	var closeup_label := "Nadia & Desk"
+
+	var room_name := ""
+	if _hud and "room_title" in _hud:
+		room_name = str(_hud.room_title).to_upper()
+	elif _root_scene:
+		room_name = _root_scene.name.to_upper()
+
+	if room_name.find("LOUNGE") != -1:
+		closeup_center = Vector3(1.1, 1.05, -3.2)
+		closeup_angles = Vector3(-19.0, -34.0, 0.0)
+		closeup_dist = 5.4
+		closeup_label = "Binder & Stove"
+	elif room_name.find("BOILER") != -1:
+		closeup_center = Vector3(3.45, 1.4, -3.4)
+		closeup_angles = Vector3(-14.0, -28.0, 0.0)
+		closeup_dist = 5.2
+		closeup_label = "Hatch & Clock"
+
+	_presets = [
+		{
+			"name": "Player View",
+			"short": "1 Player",
+			"center": default_center,
+			"angles": default_angles_deg,
+			"dist": default_distance,
+			"fov": 68.0,
+		},
+		{
+			"name": "Wide Corner",
+			"short": "2 Corner",
+			"center": Vector3(0.0, 1.35, 0.0),
+			"angles": Vector3(-24.0, 32.0, 0.0),
+			"dist": 10.6,
+			"fov": 58.0,
+		},
+		{
+			"name": "Top-Down Plan",
+			"short": "3 Top-Down",
+			"center": Vector3(0.0, 1.0, 0.0),
+			"angles": Vector3(-84.0, 0.0, 0.0),
+			"dist": 13.8,
+			"fov": 54.0,
+		},
+		{
+			"name": "Front View",
+			"short": "4 Front",
+			"center": Vector3(0.0, 1.45, -0.5),
+			"angles": Vector3(-6.0, 0.0, 0.0),
+			"dist": 9.8,
+			"fov": 56.0,
+		},
+		{
+			"name": "Side View",
+			"short": "5 Side",
+			"center": Vector3(0.0, 1.45, 0.0),
+			"angles": Vector3(-10.0, 90.0, 0.0),
+			"dist": 10.4,
+			"fov": 56.0,
+		},
+		{
+			"name": "Close-Up: %s" % closeup_label,
+			"short": "6 Close-Up",
+			"center": closeup_center,
+			"angles": closeup_angles,
+			"dist": closeup_dist,
+			"fov": 48.0,
+		},
+	]
 
 func _make_axis_rod(nm: String, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
 	var bm := BoxMesh.new()
@@ -97,13 +178,11 @@ func _collect_cutaway_nodes() -> void:
 				_buckets[bucket].append(cur)
 				if not _orig_visible.has(cur):
 					_orig_visible[cur] = (cur as Node3D).visible
-				# Don't descend into a matched wall container (e.g. WallNorth -> Col/Mesh)
 				continue
 		for ch in cur.get_children():
 			stack.append(ch)
 
 func _classify_node(nm: String) -> String:
-	# Skip colliders so we never touch physics shapes unnecessarily
 	if nm.ends_with("Col") or nm == "Colliders" or nm == "Interactables":
 		return ""
 	if nm.begins_with("Ceiling") or nm.begins_with("RidgeBeam") or nm.begins_with("Truss") \
@@ -132,10 +211,10 @@ func _build_ui_bar() -> void:
 	_ui_bar.anchor_right = 0.5
 	_ui_bar.anchor_top = 1.0
 	_ui_bar.anchor_bottom = 1.0
-	_ui_bar.offset_left = -350.0
-	_ui_bar.offset_right = 350.0
-	_ui_bar.offset_top = -94.0
-	_ui_bar.offset_bottom = -14.0
+	_ui_bar.offset_left = -385.0
+	_ui_bar.offset_right = 385.0
+	_ui_bar.offset_top = -126.0
+	_ui_bar.offset_bottom = -12.0
 	_ui_bar.visible = false
 
 	var margin := MarginContainer.new()
@@ -155,6 +234,22 @@ func _build_ui_bar() -> void:
 	_readout.modulate = Color(0.95, 0.88, 0.72, 1.0)
 	vbox.add_child(_readout)
 
+	# Row 1: Camera Angle Presets (1..6)
+	var preset_row := HBoxContainer.new()
+	preset_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	preset_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(preset_row)
+
+	_preset_buttons.clear()
+	for i in range(_presets.size()):
+		var p_btn := Button.new()
+		p_btn.text = str(_presets[i]["short"])
+		p_btn.focus_mode = Control.FOCUS_NONE
+		p_btn.pressed.connect(func() -> void: select_preset(i))
+		preset_row.add_child(p_btn)
+		_preset_buttons.append(p_btn)
+
+	# Row 2: Axis lock & view actions
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
@@ -189,14 +284,15 @@ func _build_ui_bar() -> void:
 	row.add_child(axes_btn)
 
 	var exit_btn := Button.new()
-	exit_btn.text = "Exit [V]"
+	exit_btn.text = "Player [1 / V]"
 	exit_btn.focus_mode = Control.FOCUS_NONE
-	exit_btn.pressed.connect(toggle)
+	exit_btn.pressed.connect(func() -> void: select_preset(0))
 	row.add_child(exit_btn)
 
 	_hud.add_child(_ui_bar)
 	_update_readout()
 	_refresh_axis_highlights()
+	_refresh_preset_highlights()
 
 func set_axis_mode(mode: String) -> void:
 	axis_mode = mode
@@ -208,47 +304,126 @@ func _refresh_axis_highlights() -> void:
 		var b: Button = _axis_buttons[key]
 		b.modulate = Color(1.25, 1.25, 1.25, 1.0) if key == axis_mode else Color(0.72, 0.72, 0.76, 0.85)
 
+func _refresh_preset_highlights() -> void:
+	for i in range(_preset_buttons.size()):
+		var b: Button = _preset_buttons[i]
+		b.modulate = Color(1.25, 1.12, 0.72, 1.0) if i == current_preset else Color(0.76, 0.76, 0.8, 0.88)
+
 func reset_view() -> void:
-	angles_deg = default_angles_deg
-	distance = default_distance
-	_apply_transform()
-	_update_readout()
+	if current_preset > 0:
+		select_preset(current_preset)
+	else:
+		select_preset(1)
 
 func toggle_axes() -> void:
 	show_axes = not show_axes
 	if _axis_root:
 		_axis_root.visible = is_active and show_axes
 
-func toggle() -> void:
-	is_active = not is_active
-	_dragging = false
-	set_process(is_active)
+func cycle_preset() -> void:
+	if _presets.is_empty():
+		return
+	var next_idx: int = (current_preset + 1) % _presets.size()
+	select_preset(next_idx)
 
-	if _axis_root:
-		_axis_root.visible = is_active and show_axes
-	if _ui_bar:
-		_ui_bar.visible = is_active
+func select_preset(index: int) -> void:
+	if index < 0 or index >= _presets.size():
+		return
+	_cancel_glide()
+	current_preset = index
+	var p: Dictionary = _presets[index]
 
-	if is_active:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if index == 0:
+		if is_active:
+			_deactivate()
+		_notify_hud_mode(false, str(p["name"]))
+		return
+
+	var was_active: bool = is_active
+	if not is_active:
+		_activate()
+
+	var t_center: Vector3 = p["center"]
+	var t_angles: Vector3 = p["angles"]
+	var t_dist: float = float(p["dist"])
+	var t_fov: float = float(p["fov"])
+
+	if not was_active:
+		center_point = t_center
+		angles_deg = t_angles
+		distance = t_dist
 		if _cam:
-			_cam.make_current()
-		if _hud and _hud.has_method("set_prompt"):
-			_hud.set_prompt("")
+			_cam.fov = t_fov
 		_apply_transform()
 		_update_cutaway()
-		_update_readout()
 	else:
-		_restore_cutaway()
-		if _player_cam:
-			_player_cam.make_current()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_glide_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_glide_tween.tween_property(self, "center_point", t_center, 0.55)
+		_glide_tween.tween_property(self, "angles_deg", t_angles, 0.55)
+		_glide_tween.tween_property(self, "distance", t_dist, 0.55)
+		if _cam:
+			_glide_tween.tween_property(_cam, "fov", t_fov, 0.55)
+
+	_refresh_preset_highlights()
+	_update_readout()
+	_notify_hud_mode(true, str(p["name"]))
+
+func _cancel_glide() -> void:
+	if _glide_tween and _glide_tween.is_valid():
+		_glide_tween.kill()
+	_glide_tween = null
+
+func _notify_hud_mode(active: bool, angle_name: String) -> void:
+	if _hud and _hud.has_method("set_inspect_mode_ui"):
+		_hud.set_inspect_mode_ui(active, angle_name)
+
+func _activate() -> void:
+	is_active = true
+	_dragging = false
+	set_process(true)
+	if _axis_root:
+		_axis_root.visible = show_axes
+	if _ui_bar:
+		_ui_bar.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _cam:
+		_cam.make_current()
+	if _hud and _hud.has_method("set_prompt"):
+		_hud.set_prompt("")
+
+func _deactivate() -> void:
+	_cancel_glide()
+	is_active = false
+	_dragging = false
+	current_preset = 0
+	set_process(false)
+	if _axis_root:
+		_axis_root.visible = false
+	if _ui_bar:
+		_ui_bar.visible = false
+	_restore_cutaway()
+	if _player_cam:
+		_player_cam.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_refresh_preset_highlights()
+
+func toggle() -> void:
+	if is_active:
+		select_preset(0)
+	else:
+		select_preset(1)
 
 func handle_input(event: InputEvent) -> bool:
 	if not is_active:
 		return false
 
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
+			select_preset(event.keycode - KEY_1)
+			return true
+		if event.keycode == KEY_C:
+			cycle_preset()
+			return true
 		if event.keycode == KEY_X:
 			set_axis_mode("X")
 			return true
@@ -265,22 +440,26 @@ func handle_input(event: InputEvent) -> bool:
 			toggle_axes()
 			return true
 		if event.keycode == KEY_ESCAPE or event.keycode == KEY_V:
-			toggle()
+			select_preset(0)
 			return true
 
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			distance = clamp(distance - 0.9, min_distance, max_distance)
+			_cancel_glide()
+			distance = clamp(distance - 0.85, min_distance, max_distance)
 			_apply_transform()
 			_update_readout()
 			return true
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			distance = clamp(distance + 0.9, min_distance, max_distance)
+			_cancel_glide()
+			distance = clamp(distance + 0.85, min_distance, max_distance)
 			_apply_transform()
 			_update_readout()
 			return true
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			_dragging = event.pressed
+			if _dragging:
+				_cancel_glide()
 			return true
 
 	if event is InputEventMouseMotion and _dragging:
@@ -305,12 +484,18 @@ func handle_input(event: InputEvent) -> bool:
 func _apply_transform() -> void:
 	if _pivot == null or _cam == null:
 		return
+	_pivot.position = center_point
 	_pivot.rotation_degrees = angles_deg
 	_cam.position = Vector3(0.0, 0.0, distance)
+	if _axis_root:
+		_axis_root.position = center_point
 
 func _process(_delta: float) -> void:
 	if is_active:
+		_apply_transform()
 		_update_cutaway()
+		if _glide_tween and _glide_tween.is_running():
+			_update_readout()
 
 func _update_cutaway() -> void:
 	if _cam == null:
@@ -335,7 +520,9 @@ func _restore_cutaway() -> void:
 func _update_readout() -> void:
 	if _readout == null:
 		return
-	_readout.text = "3D ROOM INSPECT  ·  Drag to Rotate [%s]   |   X: %d°   Y: %d°   Z: %d°   |   Zoom: %.1fm" % [
+	var pname: String = str(_presets[current_preset]["name"]) if current_preset < _presets.size() else "Custom"
+	_readout.text = "CAMERA: %s  ·  Mode [%s]   |   X: %d°   Y: %d°   Z: %d°   |   Zoom: %.1fm" % [
+		pname.to_upper(),
 		axis_mode,
 		int(round(angles_deg.x)),
 		int(round(angles_deg.y)),

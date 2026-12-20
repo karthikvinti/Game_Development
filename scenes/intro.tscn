@@ -214,7 +214,7 @@ text = "•  3D ROOM INSPECT (Godot-style):  Press V  (rotate ENTIRE room on X, 
 [node name="C4" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  AXIS LOCK IN INSPECT:  Click X-Axis, Y-Axis, Z-Axis, or FREE Orbit · Scroll to Zoom"
+text = "•  CAMERA ANGLES:  Press C to cycle or 1-6 (Player, Corner, Top-Down, Front, Side, Close-Up)"
 
 [node name="C5" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2

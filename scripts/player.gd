@@ -49,12 +49,16 @@ func _ready() -> void:
 		hud.connect("virtual_torch_pressed", _toggle_flashlight)
 	if hud.has_signal("virtual_inspect_pressed"):
 		hud.connect("virtual_inspect_pressed", _toggle_inspector)
+	if hud.has_signal("virtual_camera_pressed"):
+		hud.connect("virtual_camera_pressed", _cycle_camera_angle)
 
 func _toggle_inspector() -> void:
 	if _inspector and _inspector.has_method("toggle"):
 		_inspector.toggle()
-		if hud.has_method("set_inspect_mode_ui"):
-			hud.set_inspect_mode_ui(_inspector.is_active)
+
+func _cycle_camera_angle() -> void:
+	if _inspector and _inspector.has_method("cycle_preset"):
+		_inspector.cycle_preset()
 
 func _apply_pending_spawn() -> void:
 	if GameState.pending_spawn == "":
@@ -103,11 +107,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if _inspector and _inspector.is_active:
 		if _inspector.handle_input(event):
-			if hud.has_method("set_inspect_mode_ui"):
-				hud.set_inspect_mode_ui(_inspector.is_active)
 			return
 
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_C:
+			_cycle_camera_angle()
+			return
+		if event.keycode >= KEY_2 and event.keycode <= KEY_6 and _inspector and _inspector.has_method("select_preset"):
+			_inspector.select_preset(event.keycode - KEY_1)
+			return
 		if event.keycode == KEY_V:
 			_toggle_inspector()
 			return

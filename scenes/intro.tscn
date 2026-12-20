@@ -199,22 +199,22 @@ theme_override_constants/separation = 8
 [node name="C1" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  WALK (X / Z):  W A S D   or   Arrow Keys (↑ ↓ ← →)   or   On-screen ▲ ▼ ◀ ▶ pad"
+text = "•  WALK:  W A S D   or   Arrow Keys (↑ ↓ ← →)   or   On-screen ▲ ▼ ◀ ▶ pad"
 
 [node name="C2" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  MOUSE LOOK (Yaw / Pitch):  Move mouse freely, or Left-Drag when cursor is visible"
+text = "•  ROTATE ROOM (X / Y):  Move mouse freely or Left-Drag  (player stays in one place)"
 
 [node name="C3" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  MOUSE MOVE Z (Forward / Back):  Scroll Mouse Wheel Up / Down (or 2-finger scroll)"
+text = "•  TILT / ROLL ROOM (Z):  Right-Click Drag or Middle-Click Drag  (R resets view)"
 
 [node name="C4" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  MOUSE MOVE X & Y (Strafe / Height):  Right-Click Drag or Middle-Click Drag  (R resets height)"
+text = "•  ZOOM IN / OUT:  Scroll Mouse Wheel Up / Down  (inspect clues closely in place)"
 
 [node name="C5" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2

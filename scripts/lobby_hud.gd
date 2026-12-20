@@ -47,7 +47,7 @@ signal virtual_torch_pressed()
 func _ready() -> void:
 	prompt_label.text = ""
 	dialogue_panel.visible = false
-	controls_hint.text = "WASD/Arrows · Mouse X/Y/Z (Scroll Z, R-Drag X/Y) · E Talk · H Help"
+	controls_hint.text = "WASD/Arrows Walk · Mouse Rotate Room (R-Drag Tilt, Scroll Zoom) · E Talk · H Help"
 	controls_hint.offset_left = -560.0
 	_build_dynamic_ui()
 	_update_clue_label()
@@ -266,7 +266,7 @@ func _build_dynamic_ui() -> void:
 	var h_body := Label.new()
 	h_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h_body.add_theme_font_size_override("font_size", 14)
-	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• MOUSE LOOK (Yaw/Pitch): Move mouse freely, or Left-Drag when cursor shows\n• MOUSE MOVE Z (Forward/Back): Scroll Mouse Wheel Up / Down (or 2-finger scroll)\n• MOUSE MOVE X & Y (Strafe / Height): Right-Click Drag or Middle-Click Drag\n• RESET VIEW HEIGHT: Press R\n• INTERACT / TALK / DOORS: Press E  or  Click directly on any person/object\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  ESC = Toggle Cursor"
+	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• ROTATE ROOM (X / Y): Move mouse freely, or Left-Drag (player stays in place!)\n• TILT / ROLL ROOM (Z): Right-Click Drag or Middle-Click Drag\n• ZOOM IN / OUT: Scroll Mouse Wheel Up / Down (player stays in place!)\n• RESET VIEW: Press R to level angle & reset zoom\n• INTERACT / TALK / DOORS: Press E  or  Click directly on any person/object\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  ESC = Toggle Cursor"
 	h_vbox.add_child(h_body)
 
 	var h_close := Button.new()

@@ -1,12 +1,13 @@
 extends CharacterBody3D
 
 @export var move_speed: float = 4.2
-@export var mouse_sensitivity: float = 0.0022
+@export var mouse_sensitivity: float = 0.0024
 @export var pan_sensitivity: float = 0.012
 @export var bob_amount: float = 0.032
 @export var bob_speed: float = 9.5
-@export var min_eye_offset_y: float = -0.52
-@export var max_eye_offset_y: float = 0.85
+@export var base_fov: float = 68.0
+@export var min_fov: float = 38.0
+@export var max_fov: float = 86.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -15,20 +16,22 @@ extends CharacterBody3D
 @onready var hud: CanvasLayer = $"../HUD"
 
 var pitch: float = 0.0
+var roll: float = 0.0
+var target_fov: float = 68.0
 var bob_timer: float = 0.0
 var head_base_y: float = 0.65
-var eye_offset_y: float = 0.0
 var is_transitioning: bool = false
 
 var _is_left_dragging: bool = false
 var _left_drag_dist: float = 0.0
-var _is_xy_dragging: bool = false
-var _scroll_z_velocity: float = 0.0
-var _pan_x_velocity: float = 0.0
+var _is_tilt_dragging: bool = false
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	head_base_y = head.position.y
+	if camera:
+		base_fov = camera.fov
+		target_fov = base_fov
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_apply_pending_spawn()
 	if hud.has_signal("virtual_interact_pressed"):
@@ -50,10 +53,25 @@ func _apply_pending_spawn() -> void:
 func _toggle_flashlight() -> void:
 	flashlight.visible = not flashlight.visible
 
-func _apply_look_delta(dx: float, dy: float, sens: float) -> void:
+func _apply_room_rotation(dx: float, dy: float, sens: float) -> void:
+	# Player position stays completely constant; room rotates around player on Y (yaw) & X (pitch)
 	rotate_y(-dx * sens)
-	pitch = clamp(pitch - dy * sens, -1.2, 1.2)
+	pitch = clamp(pitch - dy * sens, -1.35, 1.35)
 	head.rotation.x = pitch
+
+func _apply_room_roll(dx: float, dy: float) -> void:
+	# Right/Middle-drag tilts/rolls the room view around Z & adjusts X pitch — player stays completely still
+	roll = clamp(roll + dx * 0.0032, -0.65, 0.65)
+	pitch = clamp(pitch - dy * 0.0026, -1.35, 1.35)
+	head.rotation.x = pitch
+	head.rotation.z = roll
+
+func _reset_camera_angles() -> void:
+	pitch = 0.0
+	roll = 0.0
+	target_fov = base_fov
+	head.rotation.x = 0.0
+	head.rotation.z = 0.0
 
 func _is_ui_blocking() -> bool:
 	if hud.has_method("is_notebook_open") and hud.is_notebook_open():
@@ -71,31 +89,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toggle_help()
 			return
 		if event.keycode == KEY_R:
-			eye_offset_y = 0.0
-			pitch = 0.0
-			head.rotation.x = 0.0
+			_reset_camera_angles()
 			return
 
-	# Mouse Look (yaw/pitch) + Mouse X/Y Strafe & Height Pan
+	# Mouse strictly rotates the room view around the player (X pitch, Y yaw, Z roll) — player stays in place!
 	if event is InputEventMouseMotion:
-		if _is_xy_dragging:
-			# Mouse X -> Strafe left/right in room; Mouse Y -> Raise/lower camera eye height
-			_pan_x_velocity = clamp(event.relative.x * 0.65, -7.5, 7.5)
-			eye_offset_y = clamp(eye_offset_y - event.relative.y * 0.0045, min_eye_offset_y, max_eye_offset_y)
+		if _is_tilt_dragging:
+			_apply_room_roll(event.relative.x, event.relative.y)
 		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			_apply_look_delta(event.relative.x, event.relative.y, mouse_sensitivity)
+			_apply_room_rotation(event.relative.x, event.relative.y, mouse_sensitivity)
 		elif _is_left_dragging:
 			_left_drag_dist += event.relative.length()
-			_apply_look_delta(event.relative.x, event.relative.y, mouse_sensitivity * 1.45)
+			_apply_room_rotation(event.relative.x, event.relative.y, mouse_sensitivity * 1.45)
 
-	# Mouse Buttons: Scroll Z, Right/Middle Drag X+Y, Left Click-to-Interact or Drag Look
+	# Scroll wheel zooms FOV smoothly in/out WITHOUT moving the player
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			_scroll_z_velocity = clamp(_scroll_z_velocity + 3.8, -6.5, 6.5)
+			target_fov = clamp(target_fov - 4.0, min_fov, max_fov)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			_scroll_z_velocity = clamp(_scroll_z_velocity - 3.8, -6.5, 6.5)
+			target_fov = clamp(target_fov + 4.0, min_fov, max_fov)
 		elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
-			_is_xy_dragging = event.pressed
+			_is_tilt_dragging = event.pressed
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.pressed:
 				_try_interact()
@@ -105,13 +119,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					_left_drag_dist = 0.0
 				else:
 					_is_left_dragging = false
-					# Quick click (not a drag) lets beginners point-and-click any clue, NPC, or door!
 					if _left_drag_dist < 8.0 and not _is_ui_blocking():
 						_try_click_interact(event.position)
 
-	# Native laptop two-finger pan gesture look
+	# Native laptop two-finger touchpad pan gesture rotates the room smoothly in place
 	if event is InputEventPanGesture:
-		_apply_look_delta(event.delta.x * 16.0, event.delta.y * 16.0, pan_sensitivity * 0.25)
+		_apply_room_rotation(event.delta.x * 16.0, event.delta.y * 16.0, pan_sensitivity * 0.25)
 
 	if event.is_action_pressed("ui_cancel"):
 		if hud.has_method("is_help_open") and hud.is_help_open():
@@ -140,6 +153,11 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
+	# Smooth FOV zoom interpolation (player stays completely still)
+	if camera:
+		camera.fov = lerp(camera.fov, target_fov, clamp(delta * 10.0, 0.0, 1.0))
+
+	# Only keyboard (WASD / Arrows) or on-screen D-Pad moves the player position
 	var moving_allowed: bool = not _is_ui_blocking()
 	var input_dir := Vector2.ZERO
 	if moving_allowed:
@@ -150,28 +168,16 @@ func _physics_process(delta: float) -> void:
 				input_dir = (input_dir + vdir).limit_length(1.0)
 
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var forward_vec := -transform.basis.z
-	var right_vec := transform.basis.x
 
-	# Combine keyboard/D-pad + mouse Scroll-Z + mouse X-strafe smoothly
-	var target_vx: float = direction.x * move_speed + forward_vec.x * _scroll_z_velocity + right_vec.x * _pan_x_velocity
-	var target_vz: float = direction.z * move_speed + forward_vec.z * _scroll_z_velocity + right_vec.z * _pan_x_velocity
-
-	_scroll_z_velocity = move_toward(_scroll_z_velocity, 0.0, delta * 14.0)
-	_pan_x_velocity = move_toward(_pan_x_velocity, 0.0, delta * 18.0)
-
-	if moving_allowed and (abs(target_vx) > 0.02 or abs(target_vz) > 0.02):
-		velocity.x = target_vx
-		velocity.z = target_vz
-		if direction.length_squared() > 0.01:
-			bob_timer += delta * bob_speed
-			head.position.y = head_base_y + eye_offset_y + sin(bob_timer) * bob_amount
-		else:
-			head.position.y = move_toward(head.position.y, head_base_y + eye_offset_y, delta * 1.4)
+	if direction.length_squared() > 0.001:
+		velocity.x = direction.x * move_speed
+		velocity.z = direction.z * move_speed
+		bob_timer += delta * bob_speed
+		head.position.y = head_base_y + sin(bob_timer) * bob_amount
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed)
-		head.position.y = move_toward(head.position.y, head_base_y + eye_offset_y, delta * 1.4)
+		head.position.y = move_toward(head.position.y, head_base_y, delta * 1.4)
 
 	move_and_slide()
 	_update_prompt()

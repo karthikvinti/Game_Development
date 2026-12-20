@@ -1,8 +1,9 @@
-[gd_scene load_steps=42 format=3 uid="uid://b45pmftdtrfd6"]
+[gd_scene load_steps=43 format=3 uid="uid://b45pmftdtrfd6"]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactable.gd" id="2_interact"]
 [ext_resource type="Script" path="res://scripts/lobby_hud.gd" id="3_hud"]
+[ext_resource type="PackedScene" path="res://assets/models/nadia.glb" id="4_nadia_glb"]
 
 [sub_resource type="Environment" id="Environment_lobby"]
 background_mode = 1
@@ -67,49 +68,35 @@ roughness = 0.5
 radius = 0.35
 height = 1.75
 
-[sub_resource type="StandardMaterial3D" id="Mat_nadia"]
-albedo_color = Color(0.24, 0.3, 0.36, 1)
-roughness = 0.88
-
-[sub_resource type="StandardMaterial3D" id="Mat_nadia_skin"]
-albedo_color = Color(0.75, 0.59, 0.49, 1)
-roughness = 0.7
-
-[sub_resource type="StandardMaterial3D" id="Mat_nadia_hair"]
-albedo_color = Color(0.36, 0.35, 0.34, 1)
-roughness = 0.85
-
-[sub_resource type="StandardMaterial3D" id="Mat_nadia_pants"]
-albedo_color = Color(0.14, 0.14, 0.17, 1)
-roughness = 0.88
+[sub_resource type="BoxMesh" id="Mesh_nadia_boot"]
+size = Vector3(0.11, 0.12, 0.22)
 
 [sub_resource type="StandardMaterial3D" id="Mat_nadia_boots"]
 albedo_color = Color(0.11, 0.08, 0.06, 1)
 roughness = 0.6
-
-[sub_resource type="StandardMaterial3D" id="Mat_nadia_shirt"]
-albedo_color = Color(0.68, 0.65, 0.59, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="Mat_nadia_steel"]
-transparency = 1
-albedo_color = Color(0.28, 0.34, 0.4, 0.55)
-metallic = 0.8
-roughness = 0.18
-
-[sub_resource type="BoxMesh" id="Mesh_nadia_boot"]
-size = Vector3(0.11, 0.12, 0.22)
 
 [sub_resource type="CylinderMesh" id="Mesh_nadia_leg"]
 top_radius = 0.072
 bottom_radius = 0.058
 height = 0.78
 
+[sub_resource type="StandardMaterial3D" id="Mat_nadia_pants"]
+albedo_color = Color(0.14, 0.14, 0.17, 1)
+roughness = 0.88
+
 [sub_resource type="BoxMesh" id="Mesh_nadia_torso"]
 size = Vector3(0.42, 0.58, 0.24)
 
+[sub_resource type="StandardMaterial3D" id="Mat_nadia"]
+albedo_color = Color(0.24, 0.3, 0.36, 1)
+roughness = 0.88
+
 [sub_resource type="BoxMesh" id="Mesh_nadia_shirt"]
 size = Vector3(0.16, 0.54, 0.25)
+
+[sub_resource type="StandardMaterial3D" id="Mat_nadia_shirt"]
+albedo_color = Color(0.68, 0.65, 0.59, 1)
+roughness = 0.9
 
 [sub_resource type="CylinderMesh" id="Mesh_nadia_arm"]
 top_radius = 0.055
@@ -120,10 +107,20 @@ height = 0.54
 radius = 0.045
 height = 0.09
 
+[sub_resource type="StandardMaterial3D" id="Mat_nadia_skin"]
+albedo_color = Color(0.75, 0.59, 0.49, 1)
+roughness = 0.7
+
 [sub_resource type="CylinderMesh" id="Mesh_nadia_collar"]
 top_radius = 0.125
 bottom_radius = 0.138
 height = 0.09
+
+[sub_resource type="BoxMesh" id="Mesh_nadia_lanyard"]
+size = Vector3(0.016, 0.26, 0.01)
+
+[sub_resource type="BoxMesh" id="Mesh_nadia_key"]
+size = Vector3(0.022, 0.065, 0.012)
 
 [sub_resource type="SphereMesh" id="Mesh_nadia_head"]
 radius = 0.122
@@ -132,26 +129,30 @@ height = 0.244
 [sub_resource type="BoxMesh" id="Mesh_nadia_nose"]
 size = Vector3(0.028, 0.045, 0.036)
 
+[sub_resource type="BoxMesh" id="Mesh_nadia_glasses_rim"]
+size = Vector3(0.056, 0.036, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="Mat_nadia_steel"]
+transparency = 1
+albedo_color = Color(0.28, 0.34, 0.4, 0.55)
+metallic = 0.8
+roughness = 0.18
+
+[sub_resource type="BoxMesh" id="Mesh_nadia_glasses_bridge"]
+size = Vector3(0.026, 0.008, 0.012)
+
 [sub_resource type="SphereMesh" id="Mesh_nadia_hair"]
 radius = 0.132
 height = 0.21
+
+[sub_resource type="StandardMaterial3D" id="Mat_nadia_hair"]
+albedo_color = Color(0.36, 0.35, 0.34, 1)
+roughness = 0.85
 
 [sub_resource type="CylinderMesh" id="Mesh_nadia_braid"]
 top_radius = 0.04
 bottom_radius = 0.026
 height = 0.36
-
-[sub_resource type="BoxMesh" id="Mesh_nadia_glasses_rim"]
-size = Vector3(0.056, 0.036, 0.012)
-
-[sub_resource type="BoxMesh" id="Mesh_nadia_glasses_bridge"]
-size = Vector3(0.026, 0.008, 0.012)
-
-[sub_resource type="BoxMesh" id="Mesh_nadia_lanyard"]
-size = Vector3(0.016, 0.26, 0.01)
-
-[sub_resource type="BoxMesh" id="Mesh_nadia_key"]
-size = Vector3(0.022, 0.065, 0.012)
 
 [sub_resource type="BoxShape3D" id="Shape_door"]
 size = Vector3(1.2, 2.3, 0.3)
@@ -310,10 +311,10 @@ size = Vector3(0.45, 0.07, 0.32)
 material = SubResource("Mat_clock")
 
 [node name="NadiaNPC" type="StaticBody3D" parent="Interactables"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.0, -3.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -3.55)
 script = ExtResource("2_interact")
-prompt_verb = "Speak to"
 display_name = "Nadia Novak (Caretaker)"
+prompt_verb = "Speak to"
 speaker = "Nadia Novak"
 dialogue_text = "\"You missed the storm window by ten minutes. Take a room upstairs—and stay out of the boiler corridor.\""
 grants_clue_id = "nadia_warning"
@@ -323,118 +324,15 @@ clue_summary = "Nadia warned Aarav away from the boiler corridor."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("Shape_player")
 
-[node name="BootL" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.095, 0.06, 0.04)
-mesh = SubResource("Mesh_nadia_boot")
-surface_material_override/0 = SubResource("Mat_nadia_boots")
-
-[node name="BootR" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.095, 0.06, 0.04)
-mesh = SubResource("Mesh_nadia_boot")
-surface_material_override/0 = SubResource("Mat_nadia_boots")
-
-[node name="LegL" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.095, 0.48, 0)
-mesh = SubResource("Mesh_nadia_leg")
-surface_material_override/0 = SubResource("Mat_nadia_pants")
-
-[node name="LegR" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.095, 0.48, 0)
-mesh = SubResource("Mesh_nadia_leg")
-surface_material_override/0 = SubResource("Mat_nadia_pants")
-
-[node name="Torso" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.13, 0)
-mesh = SubResource("Mesh_nadia_torso")
-surface_material_override/0 = SubResource("Mat_nadia")
-
-[node name="InnerShirt" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0.004)
-mesh = SubResource("Mesh_nadia_shirt")
-surface_material_override/0 = SubResource("Mat_nadia_shirt")
-
-[node name="ArmL" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(0.98, 0.17, 0, -0.17, 0.98, 0, 0, 0, 1, -0.26, 1.11, 0)
-mesh = SubResource("Mesh_nadia_arm")
-surface_material_override/0 = SubResource("Mat_nadia")
-
-[node name="ArmR" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(0.98, -0.17, 0, 0.17, 0.98, 0, 0, 0, 1, 0.26, 1.11, 0)
-mesh = SubResource("Mesh_nadia_arm")
-surface_material_override/0 = SubResource("Mat_nadia")
-
-[node name="HandL" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.31, 0.83, 0)
-mesh = SubResource("Mesh_nadia_hand")
-surface_material_override/0 = SubResource("Mat_nadia_skin")
-
-[node name="HandR" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31, 0.83, 0)
-mesh = SubResource("Mesh_nadia_hand")
-surface_material_override/0 = SubResource("Mat_nadia_skin")
-
-[node name="Collar" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, 0)
-mesh = SubResource("Mesh_nadia_collar")
-surface_material_override/0 = SubResource("Mat_nadia_shirt")
-
-[node name="LanyardL" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(0.96, -0.26, 0, 0.26, 0.96, 0, 0, 0, 1, -0.04, 1.3, 0.132)
-mesh = SubResource("Mesh_nadia_lanyard")
-surface_material_override/0 = SubResource("Mat_brass")
-
-[node name="LanyardR" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(0.96, 0.26, 0, -0.26, 0.96, 0, 0, 0, 1, 0.04, 1.3, 0.132)
-mesh = SubResource("Mesh_nadia_lanyard")
-surface_material_override/0 = SubResource("Mat_brass")
-
-[node name="MasterKeyTag" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.138)
-mesh = SubResource("Mesh_nadia_key")
-surface_material_override/0 = SubResource("Mat_brass")
-
-[node name="Head" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.59, 0)
-mesh = SubResource("Mesh_nadia_head")
-surface_material_override/0 = SubResource("Mat_nadia_skin")
-
-[node name="Nose" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0.125)
-mesh = SubResource("Mesh_nadia_nose")
-surface_material_override/0 = SubResource("Mat_nadia_skin")
-
-[node name="GlassesL" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.042, 1.61, 0.118)
-mesh = SubResource("Mesh_nadia_glasses_rim")
-surface_material_override/0 = SubResource("Mat_nadia_steel")
-
-[node name="GlassesR" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.042, 1.61, 0.118)
-mesh = SubResource("Mesh_nadia_glasses_rim")
-surface_material_override/0 = SubResource("Mat_nadia_steel")
-
-[node name="GlassesBridge" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.61, 0.122)
-mesh = SubResource("Mesh_nadia_glasses_bridge")
-surface_material_override/0 = SubResource("Mat_nadia_steel")
-
-[node name="Hair" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, -0.025)
-mesh = SubResource("Mesh_nadia_hair")
-surface_material_override/0 = SubResource("Mat_nadia_hair")
-
-[node name="Braid" type="MeshInstance3D" parent="Interactables/NadiaNPC"]
-transform = Transform3D(1, 0, 0, 0, 0.96, 0.28, 0, -0.28, 0.96, 0, 1.44, -0.145)
-mesh = SubResource("Mesh_nadia_braid")
-surface_material_override/0 = SubResource("Mat_nadia_hair")
+[node name="Model" parent="Interactables/NadiaNPC" instance=ExtResource("4_nadia_glb")]
 
 [node name="BasementDoor" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 1.15, -4.82)
 script = ExtResource("2_interact")
-display_name = "Boiler Corridor Door"
-dialogue_text = "Locked tight. Faint steam and a low electrical hum vibrate through the oak frame."
-grants_clue_id = "boiler_door"
-clue_summary = "Boiler corridor door is locked and humming."
+display_name = "Boiler Room & Service Tunnel"
+prompt_verb = "Enter"
+target_scene = "res://scenes/boiler_room.tscn"
+target_spawn = "FromLobby"
 
 [node name="Col" type="CollisionShape3D" parent="Interactables/BasementDoor"]
 shape = SubResource("Shape_door")
@@ -484,10 +382,25 @@ light_color = Color(1, 0.76, 0.42, 1)
 light_energy = 1.8
 omni_range = 5.5
 
+[node name="NadiaDeskLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.35, -2.45)
+light_color = Color(1, 0.84, 0.58, 1)
+light_energy = 1.65
+omni_range = 5.2
+
+[node name="BoilerDoorLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 2.65, -4.1)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 1.5
+omni_range = 4.5
+
 [node name="SpawnPoints" type="Node3D" parent="."]
 
 [node name="FromLounge" type="Marker3D" parent="SpawnPoints"]
 transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -4.2, 0.95, 0)
+
+[node name="FromBoiler" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.8, 0.95, -3.5)
 
 [node name="Player" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 2.8)

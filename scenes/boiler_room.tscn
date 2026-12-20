@@ -1,0 +1,458 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/boiler_room.glb" id="1_boiler_glb"]
+[ext_resource type="PackedScene" path="res://assets/models/soren.glb" id="2_soren_glb"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/interactable.gd" id="4_interact"]
+[ext_resource type="Script" path="res://scripts/lobby_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/boiler_room.gd" id="6_boiler_mgr"]
+[ext_resource type="Script" path="res://scripts/boiler_relay.gd" id="7_relay"]
+
+[sub_resource type="Environment" id="Environment_boiler"]
+background_mode = 1
+background_color = Color(0.03, 0.035, 0.045, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.18, 0.2, 0.24, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+tonemap_white = 1.15
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.65
+glow_bloom = 0.14
+fog_enabled = true
+fog_light_color = Color(0.16, 0.15, 0.14, 1)
+fog_density = 0.032
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(12.4, 0.3, 10.4)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ns"]
+size = Vector3(12.4, 4.2, 0.35)
+
+[sub_resource type="BoxShape3D" id="Shape_wall_ew"]
+size = Vector3(0.35, 4.2, 10.4)
+
+[sub_resource type="BoxShape3D" id="Shape_boiler"]
+size = Vector3(4.5, 2.7, 2.4)
+
+[sub_resource type="BoxShape3D" id="Shape_gen"]
+size = Vector3(1.7, 1.55, 3.05)
+
+[sub_resource type="BoxShape3D" id="Shape_bench"]
+size = Vector3(2.45, 1.0, 0.95)
+
+[sub_resource type="BoxShape3D" id="Shape_hatch"]
+size = Vector3(2.1, 2.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="Shape_clock"]
+size = Vector3(0.85, 0.85, 0.35)
+
+[sub_resource type="BoxShape3D" id="Shape_small"]
+size = Vector3(0.7, 0.5, 0.6)
+
+[sub_resource type="BoxShape3D" id="Shape_relay"]
+size = Vector3(0.38, 0.65, 0.38)
+
+[sub_resource type="BoxShape3D" id="Shape_door"]
+size = Vector3(1.5, 2.45, 0.4)
+
+[sub_resource type="CapsuleShape3D" id="Shape_player"]
+radius = 0.35
+height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="Mat_steam"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.82, 0.84, 0.86, 0.24)
+
+[sub_resource type="SphereMesh" id="Mesh_steam"]
+material = SubResource("Mat_steam")
+radius = 0.14
+height = 0.28
+radial_segments = 8
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_lever"]
+albedo_color = Color(0.82, 0.58, 0.14, 1)
+metallic = 0.72
+roughness = 0.34
+
+[sub_resource type="BoxMesh" id="Mesh_lever"]
+material = SubResource("Mat_lever")
+size = Vector3(0.22, 0.045, 0.045)
+
+[sub_resource type="SphereMesh" id="Mesh_lamp"]
+radius = 0.048
+height = 0.096
+
+[node name="BoilerRoom" type="Node3D"]
+script = ExtResource("6_boiler_mgr")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_boiler")
+
+[node name="RoomGeometry" parent="." instance=ExtResource("1_boiler_glb")]
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="WorkLightWest" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 2.9, -0.4)
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 2.9
+shadow_enabled = true
+omni_range = 9.5
+omni_attenuation = 1.2
+
+[node name="WorkLightEast" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.9, 0.6)
+light_color = Color(1, 0.74, 0.4, 1)
+light_energy = 2.8
+shadow_enabled = true
+omni_range = 9.5
+omni_attenuation = 1.2
+
+[node name="CoolFlickerLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.88, -3.3)
+light_color = Color(0.62, 0.82, 1, 1)
+light_energy = 2.2
+shadow_enabled = true
+omni_range = 8.0
+
+[node name="BoilerFireLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 1.4, -1.42)
+light_color = Color(1, 0.42, 0.12, 1)
+light_energy = 3.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="HatchStatusLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 2.55, -4.35)
+light_color = Color(1, 0.2, 0.14, 1)
+light_energy = 1.8
+omni_range = 4.5
+
+[node name="ExitLight" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 4.35)
+light_color = Color(1, 0.68, 0.28, 1)
+light_energy = 1.8
+omni_range = 5.0
+
+[node name="SteamFX" type="Node3D" parent="."]
+
+[node name="SteamPipeNorth" type="CPUParticles3D" parent="SteamFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 3.15, -3.2)
+amount = 38
+lifetime = 2.4
+preprocess = 1.0
+mesh = SubResource("Mesh_steam")
+direction = Vector3(0.25, -0.9, 0.35)
+spread = 28.0
+gravity = Vector3(0.1, 0.45, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.35
+scale_amount_min = 0.6
+scale_amount_max = 2.1
+
+[node name="SteamHatchRiser" type="CPUParticles3D" parent="SteamFX"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.45, 1.9, -4.35)
+amount = 32
+lifetime = 2.2
+preprocess = 1.0
+mesh = SubResource("Mesh_steam")
+direction = Vector3(0.6, 0.5, 0.4)
+spread = 32.0
+gravity = Vector3(0.15, 0.5, 0)
+initial_velocity_min = 0.45
+initial_velocity_max = 1.05
+scale_amount_min = 0.5
+scale_amount_max = 1.8
+
+[node name="Colliders" type="Node3D" parent="."]
+
+[node name="FloorCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/FloorCol"]
+shape = SubResource("Shape_floor")
+
+[node name="WallNCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, -5.0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallNCol"]
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallSCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 5.0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallSCol"]
+shape = SubResource("Shape_wall_ns")
+
+[node name="WallWCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 2.0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallWCol"]
+shape = SubResource("Shape_wall_ew")
+
+[node name="WallECol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.0, 2.0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/WallECol"]
+shape = SubResource("Shape_wall_ew")
+
+[node name="BoilerCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.35, -2.85)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/BoilerCol"]
+shape = SubResource("Shape_boiler")
+
+[node name="GeneratorCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.15, 0.78, 1.35)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/GeneratorCol"]
+shape = SubResource("Shape_gen")
+
+[node name="BenchCol" type="StaticBody3D" parent="Colliders"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 0.5, 2.9)
+
+[node name="Shape" type="CollisionShape3D" parent="Colliders/BenchCol"]
+shape = SubResource("Shape_bench")
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="BoilerClock" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 2.75, -4.78)
+script = ExtResource("4_interact")
+display_name = "Boiler Utility Clock"
+speaker = "Aarav"
+dialogue_text = "Stopped at 22:18 — the exact same minute as the Grand Lobby clock. Both are wired onto the secondary relay behind that panel."
+grants_clue_id = "boiler_clock"
+clue_summary = "Second clock in Boiler Room also frozen at 22:18 on the secondary relay."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/BoilerClock"]
+shape = SubResource("Shape_clock")
+
+[node name="ShaftHatch" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 1.35, -4.72)
+script = ExtResource("4_interact")
+display_name = "Lower Shaft Hatch (LOCKED)"
+speaker = "Aarav"
+dialogue_text = "A heavy riveted bulkhead hatch hidden behind the boiler pipes. The red lock light glows dimly—balance the East-wall breaker panel to exactly 55 kW to release the mag-lock."
+grants_clue_id = "hatch_grease"
+clue_summary = "Hidden Lower Shaft Hatch is locked at 55 kW load; fresh grease marks the wheel."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/ShaftHatch"]
+shape = SubResource("Shape_hatch")
+
+[node name="DieselGenerator" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 1.05, 1.65)
+script = ExtResource("4_interact")
+display_name = "Generator Load Plaque"
+speaker = "Aarav"
+dialogue_text = "Stenciled inside the console lid: 'AUXILIARY SHAFT LOCK requires EXACTLY 55 kW. Relay A = 20 kW · Relay B = 35 kW · Relay C = 15 kW.'"
+grants_clue_id = "breaker_formula"
+clue_summary = "Generator plaque: Shaft Hatch unlocks at exactly 55 kW (A=20, B=35, C=15)."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/DieselGenerator"]
+shape = SubResource("Shape_small")
+
+[node name="WireCutters" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.18, 0.98, 2.95)
+script = ExtResource("4_interact")
+display_name = "Insulated Wire Cutters"
+speaker = "Aarav"
+dialogue_text = "Heavy-duty diagonal cutters with faint flecks of braided steel—and an orange thread caught on the workbench edge. Whoever cut the cable-car brake sensor works right here."
+grants_clue_id = "wire_cutters"
+clue_summary = "Insulated wire cutters on Soren's bench hold braided steel flecks & orange fiber."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/WireCutters"]
+shape = SubResource("Shape_small")
+
+[node name="MayaClipboard" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.65, 0.98, 2.78)
+script = ExtResource("4_interact")
+display_name = "Service Clipboard"
+speaker = "Aarav"
+dialogue_text = "A faded maintenance slip initialed 'M.R.' — Maya signed into the lower monitoring shaft three days before she vanished. Beneath it is a note: 'PA relay spliced to Room 204 tape deck.'"
+grants_clue_id = "pa_relay_note"
+clue_summary = "Maya's slip confirms she entered the lower shaft and spliced the PA relay."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/MayaClipboard"]
+shape = SubResource("Shape_small")
+
+[node name="RelayA" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.56, 1.52, -0.05)
+script = ExtResource("7_relay")
+relay_index = 0
+relay_label = "Relay A (20 kW)"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/RelayA"]
+shape = SubResource("Shape_relay")
+
+[node name="Lever" type="MeshInstance3D" parent="Interactables/RelayA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0, 0)
+mesh = SubResource("Mesh_lever")
+
+[node name="Lamp" type="MeshInstance3D" parent="Interactables/RelayA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.22, 0)
+mesh = SubResource("Mesh_lamp")
+
+[node name="RelayB" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.56, 1.52, 0.35)
+script = ExtResource("7_relay")
+relay_index = 1
+relay_label = "Relay B (35 kW)"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/RelayB"]
+shape = SubResource("Shape_relay")
+
+[node name="Lever" type="MeshInstance3D" parent="Interactables/RelayB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0, 0)
+mesh = SubResource("Mesh_lever")
+
+[node name="Lamp" type="MeshInstance3D" parent="Interactables/RelayB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.22, 0)
+mesh = SubResource("Mesh_lamp")
+
+[node name="RelayC" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.56, 1.52, 0.75)
+script = ExtResource("7_relay")
+relay_index = 2
+relay_label = "Relay C (15 kW)"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/RelayC"]
+shape = SubResource("Shape_relay")
+
+[node name="Lever" type="MeshInstance3D" parent="Interactables/RelayC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0, 0)
+mesh = SubResource("Mesh_lever")
+
+[node name="Lamp" type="MeshInstance3D" parent="Interactables/RelayC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.22, 0)
+mesh = SubResource("Mesh_lamp")
+
+[node name="SorenNPC" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 2.05, 0.0, 1.45)
+script = ExtResource("4_interact")
+prompt_verb = "Speak to"
+display_name = "Soren Takahashi (Technician)"
+speaker = "Soren Takahashi"
+dialogue_text = "\"Alright, stop glaring at the cutters! I pulled the tram sensor so Lind couldn't run off with the black-box drive before sunrise. Check the breaker panel—balance it to 55 kW if you really want behind that hatch.\""
+grants_clue_id = "soren_confession"
+clue_summary = "Soren admitted pulling the tram sensor to stop Lind from erasing the black-box drive."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/SorenNPC"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Shape_player")
+
+[node name="Model" parent="Interactables/SorenNPC" instance=ExtResource("2_soren_glb")]
+
+[node name="LobbyDoor" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 4.78)
+script = ExtResource("4_interact")
+prompt_verb = "Enter"
+display_name = "Grand Lobby Stairs"
+target_scene = "res://scenes/lobby.tscn"
+target_spawn = "FromBoiler"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/LobbyDoor"]
+shape = SubResource("Shape_door")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="FromLobby" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 3.6)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 3.6)
+script = ExtResource("3_player")
+
+[node name="Col" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Shape_player")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+fov = 68.0
+
+[node name="Flashlight" type="SpotLight3D" parent="Player/Head"]
+visible = true
+light_color = Color(0.95, 0.92, 0.84, 1)
+light_energy = 3.2
+shadow_enabled = true
+spot_range = 15.0
+spot_angle = 32.0
+
+[node name="InteractRay" type="RayCast3D" parent="Player/Head"]
+target_position = Vector3(0, 0, -4.5)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+room_title = "BOILER ROOM & SERVICE TUNNEL"
+room_subtitle = "Kestrel Ridge Station — Lower Level"
+
+[node name="Crosshair" type="ColorRect" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+color = Color(0.92, 0.86, 0.72, 0.85)
+
+[node name="ClueCounter" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 200.0
+offset_bottom = 46.0
+text = "CLUES: 0"
+
+[node name="ControlsHint" type="Label" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -460.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 46.0
+horizontal_alignment = 2
+text = "WASD Move · F Torch · E Interact · TAB Notes · ESC Cursor"
+
+[node name="PromptLabel" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -140.0
+offset_right = 260.0
+offset_bottom = -110.0
+horizontal_alignment = 1
+
+[node name="DialoguePanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -102.0
+offset_right = 380.0
+offset_bottom = -18.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/DialoguePanel"]
+layout_mode = 2
+
+[node name="SpeakerLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
+layout_mode = 2
+text = "AARAV"
+
+[node name="TextLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
+layout_mode = 2
+autowrap_mode = 2
+text = ""

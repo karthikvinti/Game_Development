@@ -209,12 +209,12 @@ text = "•  ROTATE ROOM (X / Y):  Move mouse freely or Left-Drag  (player stays
 [node name="C3" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  TILT / ROLL ROOM (Z):  Right-Click Drag or Middle-Click Drag  (R resets view)"
+text = "•  3D ROOM INSPECT (Godot-style):  Press V  (rotate ENTIRE room on X, Y, Z axes with mouse!)"
 
 [node name="C4" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  ZOOM IN / OUT:  Scroll Mouse Wheel Up / Down  (inspect clues closely in place)"
+text = "•  AXIS LOCK IN INSPECT:  Click X-Axis, Y-Axis, Z-Axis, or FREE Orbit · Scroll to Zoom"
 
 [node name="C5" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2

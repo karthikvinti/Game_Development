@@ -34,6 +34,8 @@ var notebook_list: Label
 var help_panel: PanelContainer
 var next_btn: Button
 var line_progress_label: Label
+var pad_anchor: Control
+var act_anchor: Control
 
 # Touch / On-screen D-Pad state
 var pad_up: bool = false
@@ -43,11 +45,12 @@ var pad_right: bool = false
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
+signal virtual_inspect_pressed()
 
 func _ready() -> void:
 	prompt_label.text = ""
 	dialogue_panel.visible = false
-	controls_hint.text = "WASD/Arrows Walk · Mouse Rotate Room (R-Drag Tilt, Scroll Zoom) · E Talk · H Help"
+	controls_hint.text = "WASD/Arrows Walk · [V] 3D Room Inspect (X/Y/Z) · E Talk · H Help"
 	controls_hint.offset_left = -560.0
 	_build_dynamic_ui()
 	_update_clue_label()
@@ -101,7 +104,20 @@ func _build_dynamic_ui() -> void:
 	toast_label.modulate = Color(1.0, 0.82, 0.45, 0.0)
 	add_child(toast_label)
 
-	# Compact top-right Help button (clickable with mouse/touchpad)
+	# Compact top-right buttons: [V] 3D Inspect & [H] Help
+	var inspect_btn := Button.new()
+	inspect_btn.anchor_left = 1.0
+	inspect_btn.anchor_right = 1.0
+	inspect_btn.offset_left = -256.0
+	inspect_btn.offset_top = 48.0
+	inspect_btn.offset_right = -120.0
+	inspect_btn.offset_bottom = 78.0
+	inspect_btn.text = "[V] 3D Inspect"
+	inspect_btn.focus_mode = Control.FOCUS_NONE
+	inspect_btn.modulate = Color(1.0, 0.9, 0.65, 0.92)
+	inspect_btn.pressed.connect(func() -> void: emit_signal("virtual_inspect_pressed"))
+	add_child(inspect_btn)
+
 	var help_btn := Button.new()
 	help_btn.anchor_left = 1.0
 	help_btn.anchor_right = 1.0
@@ -140,7 +156,7 @@ func _build_dynamic_ui() -> void:
 	prompt_label.offset_bottom = -134.0
 
 	# Translucent On-Screen D-Pad (bottom-left)
-	var pad_anchor := Control.new()
+	pad_anchor = Control.new()
 	pad_anchor.anchor_top = 1.0
 	pad_anchor.anchor_bottom = 1.0
 	pad_anchor.offset_left = 18.0
@@ -176,7 +192,7 @@ func _build_dynamic_ui() -> void:
 	pad_anchor.add_child(btn_right)
 
 	# Compact Action Buttons (bottom-right)
-	var act_anchor := Control.new()
+	act_anchor = Control.new()
 	act_anchor.anchor_left = 1.0
 	act_anchor.anchor_right = 1.0
 	act_anchor.anchor_top = 1.0
@@ -266,7 +282,7 @@ func _build_dynamic_ui() -> void:
 	var h_body := Label.new()
 	h_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h_body.add_theme_font_size_override("font_size", 14)
-	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• ROTATE ROOM (X / Y): Move mouse freely, or Left-Drag (player stays in place!)\n• TILT / ROLL ROOM (Z): Right-Click Drag or Middle-Click Drag\n• ZOOM IN / OUT: Scroll Mouse Wheel Up / Down (player stays in place!)\n• RESET VIEW: Press R to level angle & reset zoom\n• INTERACT / TALK / DOORS: Press E  or  Click directly on any person/object\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  ESC = Toggle Cursor"
+	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• 3D ROOM INSPECT (Godot-style!): Press V (or click [V] 3D Inspect)!\n    Then drag to rotate the ENTIRE room — pick X, Y, Z, or FREE orbit!\n• FIRST-PERSON LOOK: Move mouse or Left-Drag · Scroll Wheel = Zoom\n• INTERACT / TALK / DOORS: Press E  or  Click directly on any person/object\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Cursor"
 	h_vbox.add_child(h_body)
 
 	var h_close := Button.new()
@@ -282,6 +298,14 @@ func _build_dynamic_ui() -> void:
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_rect.color = Color(0.02, 0.03, 0.05, 1.0)
 	add_child(fade_rect)
+
+func set_inspect_mode_ui(active: bool) -> void:
+	if pad_anchor:
+		pad_anchor.visible = not active
+	if act_anchor:
+		act_anchor.visible = not active
+	if active and dialogue_panel.visible:
+		_close_dialogue()
 
 func get_virtual_move_vector() -> Vector2:
 	var x: float = (1.0 if pad_right else 0.0) - (1.0 if pad_left else 0.0)

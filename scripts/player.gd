@@ -25,6 +25,7 @@ var is_transitioning: bool = false
 var _is_left_dragging: bool = false
 var _left_drag_dist: float = 0.0
 var _is_tilt_dragging: bool = false
+var _inspector: Node3D = null
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
@@ -34,10 +35,26 @@ func _ready() -> void:
 		target_fov = base_fov
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_apply_pending_spawn()
+
+	var insp_script: Script = load("res://scripts/room_inspector.gd")
+	if insp_script:
+		_inspector = insp_script.new()
+		_inspector.name = "RoomInspector"
+		get_parent().call_deferred("add_child", _inspector)
+		_inspector.call_deferred("setup", camera, hud)
+
 	if hud.has_signal("virtual_interact_pressed"):
 		hud.connect("virtual_interact_pressed", _try_interact)
 	if hud.has_signal("virtual_torch_pressed"):
 		hud.connect("virtual_torch_pressed", _toggle_flashlight)
+	if hud.has_signal("virtual_inspect_pressed"):
+		hud.connect("virtual_inspect_pressed", _toggle_inspector)
+
+func _toggle_inspector() -> void:
+	if _inspector and _inspector.has_method("toggle"):
+		_inspector.toggle()
+		if hud.has_method("set_inspect_mode_ui"):
+			hud.set_inspect_mode_ui(_inspector.is_active)
 
 func _apply_pending_spawn() -> void:
 	if GameState.pending_spawn == "":
@@ -84,7 +101,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_transitioning:
 		return
 
+	if _inspector and _inspector.is_active:
+		if _inspector.handle_input(event):
+			if hud.has_method("set_inspect_mode_ui"):
+				hud.set_inspect_mode_ui(_inspector.is_active)
+			return
+
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_V:
+			_toggle_inspector()
+			return
 		if event.keycode == KEY_H and hud.has_method("toggle_help"):
 			hud.toggle_help()
 			return
@@ -147,7 +173,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_interact()
 
 func _physics_process(delta: float) -> void:
-	if is_transitioning:
+	if is_transitioning or (_inspector and _inspector.is_active):
 		return
 
 	if not is_on_floor():

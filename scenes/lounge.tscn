@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/lounge.glb" id="1_lounge_glb"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/lounge_atmosphere.gd" id="5_atmo"]
 [ext_resource type="PackedScene" path="res://assets/models/lind.glb" id="6_lind_glb"]
 [ext_resource type="PackedScene" path="res://assets/models/elena.glb" id="7_elena_glb"]
+[ext_resource type="Script" path="res://scripts/npc_controller.gd" id="8_npc"]
 
 [sub_resource type="Environment" id="Environment_lounge"]
 background_mode = 1
@@ -378,13 +379,17 @@ shape = SubResource("Shape_window_hit")
 
 [node name="HenrikLindNPC" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 3.25, 0.0, -2.15)
-script = ExtResource("3_interact")
+script = ExtResource("8_npc")
 prompt_verb = "Speak to"
 display_name = "Dr. Henrik Lind"
 speaker = "Dr. Henrik Lind"
 dialogue_text = "\"Maya was brilliant, Aarav, but careless. Those raw core sheets by the chair? Preliminary noise. Stop rifling through station records before someone accuses you of tampering.\""
+conversation_lines = PackedStringArray("\"You shouldn't have come up in a whiteout, Aarav. Maya was brilliant, yes—but dangerously careless.\"", "\"Those raw core sheets by the coffee table? Preliminary noise. My published SAFE certification stands.\"", "\"Freight #4? Just routine soil samples for the lower station. Nothing that concerns a civil engineer.\"", "\"Warm yourself by the stove if you want, but stop rifling through station records tonight.\"")
+gesture_style = "guarded"
+shoulder_height = 1.42
+neck_height = 1.52
 grants_clue_id = "lind_alibi"
-clue_summary = "Dr. Lind dismissed Maya's raw core logs as 'preliminary noise'."
+clue_summary = "Dr. Lind dismissed Maya's CRITICAL raw core logs as 'preliminary noise'."
 
 [node name="Col" type="CollisionShape3D" parent="Interactables/HenrikLindNPC"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -394,11 +399,15 @@ shape = SubResource("Shape_player")
 
 [node name="ElenaNPC" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, 0.642788, -4.85, 0.0, -2.1)
-script = ExtResource("3_interact")
+script = ExtResource("8_npc")
 prompt_verb = "Speak to"
 display_name = "Elena Morales (Photographer)"
 speaker = "Elena Morales"
 dialogue_text = "\"Keep your voice down. Three nights before Maya vanished, I caught Dr. Lind handing a sealed case to a lower-station courier. Check my tripod SD card once he steps away.\""
+conversation_lines = PackedStringArray("\"Keep your voice down—Lind's watching from the stove. I'm not here for magazine photos.\"", "\"Three nights before Maya vanished, I caught Dr. Lind handing a sealed steel case to an unmarked courier below the terrace.\"", "\"He's terrified of what's in the raw ice-core binder on that coffee table. The slope isn't safe.\"", "\"Head down to the Boiler Room off the lobby and talk to Soren—he's hiding more than he admits, but he's not your enemy.\"")
+gesture_style = "urgent"
+shoulder_height = 1.365
+neck_height = 1.46
 grants_clue_id = "camera_sd"
 clue_summary = "Elena photographed Lind handing a sealed case to a courier 3 nights before Maya vanished."
 

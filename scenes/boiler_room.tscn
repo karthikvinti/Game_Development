@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/boiler_room.glb" id="1_boiler_glb"]
 [ext_resource type="PackedScene" path="res://assets/models/soren.glb" id="2_soren_glb"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/lobby_hud.gd" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/boiler_room.gd" id="6_boiler_mgr"]
 [ext_resource type="Script" path="res://scripts/boiler_relay.gd" id="7_relay"]
+[ext_resource type="Script" path="res://scripts/npc_controller.gd" id="8_npc"]
 
 [sub_resource type="Environment" id="Environment_boiler"]
 background_mode = 1
@@ -333,11 +334,15 @@ mesh = SubResource("Mesh_lamp")
 
 [node name="SorenNPC" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(-0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866025, 2.05, 0.0, 1.45)
-script = ExtResource("4_interact")
+script = ExtResource("8_npc")
 prompt_verb = "Speak to"
 display_name = "Soren Takahashi (Technician)"
 speaker = "Soren Takahashi"
 dialogue_text = "\"Alright, stop glaring at the cutters! I pulled the tram sensor so Lind couldn't run off with the black-box drive before sunrise. Check the breaker panel—balance it to 55 kW if you really want behind that hatch.\""
+conversation_lines = PackedStringArray("\"Okay—stop staring at the orange cutters! You found the fiber on the cable-car winch, didn't you?\"", "\"Look, I wasn't trying to trap anyone here! Dr. Lind planned to erase the black-box drive before sunrise and slip down the ridge.\"", "\"I pulled the brake sensor to stall him—I didn't know the storm surge would freeze the whole secondary relay at 22:18.\"", "\"If you want into Maya's Lower Shaft Hatch, flip the East-wall breakers to hit EXACTLY 55 kW: A is 20, B is 35, C is 15.\"")
+gesture_style = "nervous"
+shoulder_height = 1.39
+neck_height = 1.485
 grants_clue_id = "soren_confession"
 clue_summary = "Soren admitted pulling the tram sensor to stop Lind from erasing the black-box drive."
 

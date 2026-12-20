@@ -390,8 +390,8 @@ func _activate() -> void:
 		_cam.make_current()
 	if _hud and _hud.has_method("set_prompt"):
 		_hud.set_prompt("")
-	if _player_cam:
-		var pl := _player_cam.get_parent().get_parent()
+	if _root_scene:
+		var pl := _root_scene.get_node_or_null("Player")
 		if pl and pl.has_method("set_character_visible"):
 			pl.set_character_visible(true)
 
@@ -408,7 +408,8 @@ func _deactivate() -> void:
 	_restore_cutaway()
 	if _player_cam:
 		_player_cam.make_current()
-		var pl := _player_cam.get_parent().get_parent()
+	if _root_scene:
+		var pl := _root_scene.get_node_or_null("Player")
 		if pl and pl.has_method("set_character_visible"):
 			pl.set_character_visible(false)
 	# Keep cursor visible by default when returning to Player View (ESC hides cursor)

@@ -3,11 +3,13 @@ extends CharacterBody3D
 @export var move_speed: float = 4.2
 @export var mouse_sensitivity: float = 0.0024
 @export var pan_sensitivity: float = 0.012
-@export var bob_amount: float = 0.032
+@export var bob_amount: float = 0.025
 @export var bob_speed: float = 9.5
 @export var base_fov: float = 68.0
 @export var min_fov: float = 38.0
 @export var max_fov: float = 86.0
+@export var third_person_default: bool = true
+@export var third_person_distance: float = 2.2
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -15,19 +17,36 @@ extends CharacterBody3D
 @onready var interact_ray: RayCast3D = $Head/InteractRay
 @onready var hud: CanvasLayer = $"../HUD"
 
-var pitch: float = 0.0
+var pitch: float = -0.14
 var roll: float = 0.0
 var target_fov: float = 68.0
 var bob_timer: float = 0.0
+var walk_phase: float = 0.0
 var head_base_y: float = 0.65
 var is_transitioning: bool = false
+var is_third_person: bool = true
 
 var _is_left_dragging: bool = false
 var _left_drag_dist: float = 0.0
 var _is_tilt_dragging: bool = false
 var _inspector: Node3D = null
 var _tobi_model: Node3D = null
+var _tobi_label: Label3D = null
+var _spring_arm: SpringArm3D = null
+var _t: float = 0.0
+
+# Procedural limb pivots for Officer Tobi walk & idle animation
+var _arm_l: Node3D = null
+var _arm_r: Node3D = null
+var _leg_l: Node3D = null
+var _leg_r: Node3D = null
+
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+const TOBI_ARM_L := ["Tobi_Arm_-1", "Tobi_Cuff_-1", "Tobi_Hand_-1", "Tobi_Thumb_-1"]
+const TOBI_ARM_R := ["Tobi_Arm_1", "Tobi_Cuff_1", "Tobi_Hand_1", "Tobi_Thumb_1"]
+const TOBI_LEG_L := ["Tobi_Leg_-1", "Tobi_Boot_-1", "Tobi_Sole_-1", "Tobi_Toe_-1"]
+const TOBI_LEG_R := ["Tobi_Leg_1", "Tobi_Boot_1", "Tobi_Sole_1", "Tobi_Toe_1"]
 
 func _ready() -> void:
 	head_base_y = head.position.y
@@ -36,8 +55,11 @@ func _ready() -> void:
 		target_fov = base_fov
 	# Cursor is VISIBLE by default; press ESC to hide/capture it for FPS mouse look
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	is_third_person = third_person_default
 	_apply_pending_spawn()
 	_spawn_tobi_character()
+	_setup_camera_rig()
+	_apply_view_mode()
 
 	var insp_script: Script = load("res://scripts/room_inspector.gd")
 	if insp_script:
@@ -55,6 +77,41 @@ func _ready() -> void:
 	if hud.has_signal("virtual_camera_pressed"):
 		hud.connect("virtual_camera_pressed", _cycle_camera_angle)
 
+func _setup_camera_rig() -> void:
+	if not camera or not head:
+		return
+	# SpringArm3D pulls the 3rd-person camera forward automatically near walls
+	_spring_arm = SpringArm3D.new()
+	_spring_arm.name = "CameraSpringArm"
+	_spring_arm.position = Vector3(0.42, 0.24, 0.0)
+	_spring_arm.spring_length = third_person_distance
+	_spring_arm.margin = 0.22
+	_spring_arm.add_excluded_object(get_rid())
+	head.add_child(_spring_arm)
+
+	camera.get_parent().remove_child(camera)
+	_spring_arm.add_child(camera)
+	camera.position = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
+
+	# Place flashlight at Tobi's right hand/chest so it illuminates ahead, never his back
+	if flashlight:
+		flashlight.position = Vector3(0.32, -0.18, -0.42)
+	if interact_ray:
+		interact_ray.position = Vector3(0.0, -0.08, -0.25)
+		interact_ray.target_position = Vector3(0.0, 0.0, -5.2)
+
+func _apply_view_mode() -> void:
+	if _spring_arm:
+		_spring_arm.position = Vector3(0.42, 0.24, 0.0) if is_third_person else Vector3.ZERO
+		_spring_arm.spring_length = third_person_distance if is_third_person else 0.0
+	if _tobi_model:
+		_tobi_model.visible = is_third_person or (_inspector and _inspector.is_active)
+	if _tobi_label:
+		_tobi_label.visible = is_third_person or (_inspector and _inspector.is_active)
+	if is_third_person:
+		head.rotation.x = clamp(pitch, -0.85, 0.45)
+
 func _spawn_tobi_character() -> void:
 	var tobi_scene: PackedScene = load("res://assets/models/tobi.glb")
 	if tobi_scene == null:
@@ -64,13 +121,55 @@ func _spawn_tobi_character() -> void:
 	# Feet planted at floor (y=0); Player origin is y=0.95. Rotate PI so Tobi faces -Z (forward)
 	_tobi_model.position = Vector3(0.0, -0.95, 0.0)
 	_tobi_model.rotation.y = PI
-	# Hidden in first-person view; shown automatically in Camera Angles 2-6 & 3D Inspect
-	_tobi_model.visible = false
 	add_child(_tobi_model)
+
+	# Build articulated shoulder & hip pivots for natural walking animation
+	_arm_l = _create_pivot(_tobi_model, "TobiArmL", Vector3(-0.24, 1.40, 0.0), TOBI_ARM_L)
+	_arm_r = _create_pivot(_tobi_model, "TobiArmR", Vector3(0.24, 1.40, 0.0), TOBI_ARM_R)
+	_leg_l = _create_pivot(_tobi_model, "TobiLegL", Vector3(-0.105, 0.85, 0.0), TOBI_LEG_L)
+	_leg_r = _create_pivot(_tobi_model, "TobiLegR", Vector3(0.105, 0.85, 0.0), TOBI_LEG_R)
+
+	# Crisp overhead nameplate clearly marking ONLY the main player as Tobi
+	_tobi_label = Label3D.new()
+	_tobi_label.text = "TOBI (You)"
+	_tobi_label.position = Vector3(0.0, 2.02, 0.0)
+	_tobi_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tobi_label.no_depth_test = true
+	_tobi_label.font_size = 34
+	_tobi_label.pixel_size = 0.0028
+	_tobi_label.modulate = Color(1.0, 0.84, 0.42, 0.95)
+	_tobi_label.outline_size = 8
+	_tobi_label.outline_modulate = Color(0.04, 0.05, 0.08, 0.9)
+	_tobi_model.add_child(_tobi_label)
+
+func _create_pivot(model: Node3D, pivot_name: String, pos: Vector3, names: Array) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = pivot_name
+	pivot.position = pos
+	model.add_child(pivot)
+	var matches: Array[Node3D] = []
+	var stack: Array[Node] = [model]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur == pivot:
+			continue
+		if cur is Node3D and names.has(cur.name):
+			matches.append(cur)
+			continue
+		for ch in cur.get_children():
+			stack.append(ch)
+	for m in matches:
+		var xf: Transform3D = m.global_transform
+		m.get_parent().remove_child(m)
+		pivot.add_child(m)
+		m.global_transform = xf
+	return pivot
 
 func set_character_visible(show: bool) -> void:
 	if _tobi_model:
-		_tobi_model.visible = show
+		_tobi_model.visible = show or is_third_person
+	if _tobi_label:
+		_tobi_label.visible = show or is_third_person
 
 func _toggle_inspector() -> void:
 	if _inspector and _inspector.has_method("toggle"):
@@ -95,23 +194,23 @@ func _toggle_flashlight() -> void:
 	flashlight.visible = not flashlight.visible
 
 func _apply_room_rotation(dx: float, dy: float, sens: float) -> void:
-	# Player position stays completely constant; room rotates around player on Y (yaw) & X (pitch)
 	rotate_y(-dx * sens)
-	pitch = clamp(pitch - dy * sens, -1.35, 1.35)
+	var min_p: float = -0.85 if is_third_person else -1.35
+	var max_p: float = 0.45 if is_third_person else 1.35
+	pitch = clamp(pitch - dy * sens, min_p, max_p)
 	head.rotation.x = pitch
 
 func _apply_room_roll(dx: float, dy: float) -> void:
-	# Right/Middle-drag tilts/rolls the room view around Z & adjusts X pitch — player stays completely still
 	roll = clamp(roll + dx * 0.0032, -0.65, 0.65)
-	pitch = clamp(pitch - dy * 0.0026, -1.35, 1.35)
+	pitch = clamp(pitch - dy * 0.0026, -1.1, 0.6)
 	head.rotation.x = pitch
 	head.rotation.z = roll
 
 func _reset_camera_angles() -> void:
-	pitch = 0.0
+	pitch = -0.14 if is_third_person else 0.0
 	roll = 0.0
 	target_fov = base_fov
-	head.rotation.x = 0.0
+	head.rotation.x = pitch
 	head.rotation.z = 0.0
 
 func _is_ui_blocking() -> bool:
@@ -130,6 +229,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_P:
+			is_third_person = not is_third_person
+			_apply_view_mode()
+			return
 		if event.keycode == KEY_C:
 			_cycle_camera_angle()
 			return
@@ -146,7 +249,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_reset_camera_angles()
 			return
 
-	# Mouse strictly rotates the room view around the player (X pitch, Y yaw, Z roll) — player stays in place!
 	if event is InputEventMouseMotion:
 		if _is_tilt_dragging:
 			_apply_room_roll(event.relative.x, event.relative.y)
@@ -156,7 +258,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_left_drag_dist += event.relative.length()
 			_apply_room_rotation(event.relative.x, event.relative.y, mouse_sensitivity * 1.45)
 
-	# Scroll wheel zooms FOV smoothly in/out WITHOUT moving the player
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			target_fov = clamp(target_fov - 4.0, min_fov, max_fov)
@@ -176,7 +277,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					if _left_drag_dist < 8.0 and not _is_ui_blocking():
 						_try_click_interact(event.position)
 
-	# Native laptop two-finger touchpad pan gesture rotates the room smoothly in place
 	if event is InputEventPanGesture:
 		_apply_room_rotation(event.delta.x * 16.0, event.delta.y * 16.0, pan_sensitivity * 0.25)
 
@@ -200,18 +300,38 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
+func _animate_tobi(delta: float, horiz_speed: float) -> void:
+	_t += delta
+	if _arm_l == null or _leg_l == null:
+		return
+	if horiz_speed > 0.2:
+		walk_phase += delta * 9.0
+		var leg_swing: float = sin(walk_phase) * 0.42
+		var arm_swing: float = -sin(walk_phase) * 0.34
+		_leg_l.rotation.x = lerp(_leg_l.rotation.x, leg_swing, delta * 10.0)
+		_leg_r.rotation.x = lerp(_leg_r.rotation.x, -leg_swing, delta * 10.0)
+		_arm_l.rotation.x = lerp(_arm_l.rotation.x, arm_swing, delta * 10.0)
+		_arm_r.rotation.x = lerp(_arm_r.rotation.x, -arm_swing, delta * 10.0)
+	else:
+		var idle_sway: float = sin(_t * 1.7) * 0.025
+		_leg_l.rotation.x = lerp(_leg_l.rotation.x, 0.0, delta * 8.0)
+		_leg_r.rotation.x = lerp(_leg_r.rotation.x, 0.0, delta * 8.0)
+		_arm_l.rotation.x = lerp(_arm_l.rotation.x, idle_sway, delta * 6.0)
+		_arm_r.rotation.x = lerp(_arm_r.rotation.x, -idle_sway, delta * 6.0)
+
 func _physics_process(delta: float) -> void:
-	if is_transitioning or (_inspector and _inspector.is_active):
+	if is_transitioning:
+		return
+	if _inspector and _inspector.is_active:
+		_animate_tobi(delta, 0.0)
 		return
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	# Smooth FOV zoom interpolation (player stays completely still)
 	if camera:
 		camera.fov = lerp(camera.fov, target_fov, clamp(delta * 10.0, 0.0, 1.0))
 
-	# Only keyboard (WASD / Arrows) or on-screen D-Pad moves the player position
 	var moving_allowed: bool = not _is_ui_blocking()
 	var input_dir := Vector2.ZERO
 	if moving_allowed:
@@ -234,6 +354,8 @@ func _physics_process(delta: float) -> void:
 		head.position.y = move_toward(head.position.y, head_base_y, delta * 1.4)
 
 	move_and_slide()
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	_animate_tobi(delta, horiz_speed)
 	_update_prompt()
 
 func _update_prompt() -> void:
@@ -279,7 +401,7 @@ func _try_click_interact(screen_pos: Vector2) -> void:
 	if not camera:
 		return
 	var origin: Vector3 = camera.project_ray_origin(screen_pos)
-	var end: Vector3 = origin + camera.project_ray_normal(screen_pos) * 7.5
+	var end: Vector3 = origin + camera.project_ray_normal(screen_pos) * 9.0
 	var query := PhysicsRayQueryParameters3D.create(origin, end)
 	query.exclude = [get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)

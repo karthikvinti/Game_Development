@@ -29,6 +29,21 @@ func _ready() -> void:
 	_base_yaw = rotation.y
 	_player = get_node_or_null("../../Player") as Node3D
 	_setup_limb_pivots()
+	_add_nameplate()
+
+func _add_nameplate() -> void:
+	var tag := Label3D.new()
+	tag.name = "NameTag"
+	tag.text = speaker if speaker != "" else display_name
+	tag.position = Vector3(0.0, 2.02, 0.0)
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.no_depth_test = true
+	tag.font_size = 30
+	tag.pixel_size = 0.0026
+	tag.modulate = Color(0.84, 0.9, 0.98, 0.92)
+	tag.outline_size = 8
+	tag.outline_modulate = Color(0.04, 0.05, 0.08, 0.88)
+	add_child(tag)
 
 func _setup_limb_pivots() -> void:
 	var model := get_node_or_null("Model")

@@ -13,9 +13,9 @@
 ---
 
 ## 2. Protagonist (Playable Character)
-- **Name:** **Aarav Rao** (29) — Civil systems engineer & Maya's older brother.
-- **Motivation:** Find out what truly happened to Maya — alive or dead — and refuse to leave the ridge with another buried lie.
-- **3D Visual Notes:** Dark weatherproof field jacket, scuffed leather backpack, knitted charcoal scarf, subtle headlamp/handheld flashlight with volumetric fog beam, wristwatch.
+- **Name:** **Tobi** — Investigating Officer assigned to Kestrel Ridge Station.
+- **Motivation:** Uncover what truly happened to missing glaciologist **Maya Rao** — alive or dead — and refuse to leave the ridge with another buried lie.
+- **3D Visual Notes:** Dark navy officer overcoat with shoulder epaulets, crisp shirt & slate tie, gold shield badge on left chest, leather duty belt with radio pouch, polished boots, sculpted dark hair.
 - **Signature Tools:**
   - **Maya's Cracked Field Radio** (picks up timed reel-to-reel PA echoes & frequencies)
   - **Flashlight** (essential when the backup generator trips)

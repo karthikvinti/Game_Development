@@ -126,7 +126,7 @@ size_flags_vertical = 3
 autowrap_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 16
-text = "Three months ago, your younger sister Maya Rao vanished at this isolated alpine hotel during a whiteout storm.
+text = "You are Officer Tobi, investigating the disappearance of Maya Rao at this isolated alpine hotel during a whiteout storm.
 
 Tonight, her voice crackled back over the hotel's emergency intercom — warning you not to trust the 'SAFE' report.
 
@@ -224,7 +224,7 @@ text = "•  INTERACT / TALK / DOORS:  Press E or Enter   or   Click directly on
 [node name="C6" type="Label" parent="UI/GuidePanel/Margin/VBox/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "•  TOOLS:  F = Flashlight   ·   TAB / J = Case Notebook   ·   H = Help   ·   ESC = Toggle Cursor"
+text = "•  TOOLS:  F = Flashlight   ·   TAB / J = Case Notebook   ·   H = Help   ·   ESC = Hide / Show Cursor"
 
 [node name="BtnRow" type="HBoxContainer" parent="UI/GuidePanel/Margin/VBox"]
 layout_mode = 2

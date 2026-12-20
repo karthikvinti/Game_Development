@@ -788,6 +788,112 @@ def build_soren():
     export_character(root, "soren.glb")
 
 
+def build_tobi():
+    root = bpy.data.objects.new("OfficerTobi", None)
+    bpy.context.scene.collection.objects.link(root)
+
+    skin = make_mat("Tobi_Skin", (0.72, 0.55, 0.44), roughness=0.56)
+    lips = make_mat("Tobi_Lips", (0.54, 0.32, 0.29), roughness=0.52)
+    eyes = make_mat("Tobi_Eyes", (0.12, 0.14, 0.16), roughness=0.12)
+    hair = make_mat("Tobi_Hair", (0.09, 0.075, 0.065), roughness=0.72)
+    coat = make_mat("Tobi_Coat", (0.1, 0.14, 0.22), roughness=0.66, sheen=0.2)
+    coat_dark = make_mat("Tobi_CoatTrim", (0.07, 0.095, 0.15), roughness=0.72)
+    shirt = make_mat("Tobi_Shirt", (0.82, 0.84, 0.87), roughness=0.78)
+    tie = make_mat("Tobi_Tie", (0.14, 0.18, 0.28), roughness=0.65)
+    leather = make_mat("Tobi_Leather", (0.11, 0.075, 0.055), roughness=0.46)
+    pants = make_mat("Tobi_Pants", (0.11, 0.12, 0.145), roughness=0.84)
+    boots = make_mat("Tobi_Boots", (0.075, 0.065, 0.06), roughness=0.38)
+    sole = make_mat("Tobi_Sole", (0.04, 0.04, 0.044), roughness=0.88)
+    gold = make_mat("Tobi_BadgeGold", (0.88, 0.68, 0.22), roughness=0.2, metallic=0.95)
+    pouch = make_mat("Tobi_RadioPouch", (0.08, 0.08, 0.09), roughness=0.58)
+
+    add_boots_and_legs("Tobi", 0.106, pants, boots, sole, root, height_scale=1.03)
+
+    # Structured navy investigator overcoat (mid-thigh length with clean waist taper)
+    coat_rings = [
+        (0.0, 0.005, 0.66, 0.225, 0.148),  # lower coat hem
+        (0.0, 0.006, 0.84, 0.205, 0.136),
+        (0.0, 0.006, 1.03, 0.186, 0.128),  # waist belt line
+        (0.0, -0.004, 1.24, 0.214, 0.142), # chest
+        (0.0, 0.002, 1.41, 0.232, 0.126),  # broad officer shoulders
+        (0.0, 0.01, 1.485, 0.112, 0.098),  # collar neck
+    ]
+    loft_rings(coat_rings, "Tobi_Overcoat", coat, parent=root, segs=22, subdiv=1)
+
+    # Crisp collared shirt V-front & slate detective tie
+    make_box("Tobi_ShirtV", (0.095, 0.024, 0.23), (0.0, -0.126, 1.35), shirt, parent=root, bevel=0.005)
+    make_box("Tobi_Tie", (0.032, 0.016, 0.21), (0.0, -0.138, 1.32), tie, parent=root, bevel=0.003)
+    make_box("Tobi_TieKnot", (0.036, 0.022, 0.032), (0.0, -0.136, 1.42), tie, parent=root, bevel=0.004)
+
+    # Tailored coat lapels & shoulder epaulets
+    for side in (-1, 1):
+        make_box(
+            f"Tobi_Lapel_{side}",
+            (0.056, 0.02, 0.22),
+            (side * 0.068, -0.13, 1.34),
+            coat_dark,
+            parent=root,
+            rot=(0.08, 0.0, side * 0.24),
+            bevel=0.005,
+        )
+        make_box(
+            f"Tobi_Epaulet_{side}",
+            (0.11, 0.052, 0.016),
+            (side * 0.165, 0.006, 1.44),
+            coat_dark,
+            parent=root,
+            rot=(0.0, side * -0.16, 0.0),
+            bevel=0.004,
+        )
+        make_sphere(f"Tobi_EpButton_{side}", 0.009, (side * 0.12, 0.006, 1.452), gold, parent=root)
+
+    # Gold investigating-officer shield badge on left chest (front -Y, character's left = +X)
+    make_box("Tobi_Badge", (0.044, 0.012, 0.056), (0.095, -0.146, 1.315), gold, parent=root, bevel=0.004)
+    make_sphere("Tobi_BadgeStar", 0.014, (0.095, -0.153, 1.318), gold, parent=root, scale=(1.0, 0.4, 1.0))
+
+    # Leather duty belt + brass buckle + side radio pouch & notebook case
+    make_tube(
+        [
+            ((0.0, 0.132, 1.03), 0.022),
+            ((0.194, 0.0, 1.03), 0.022),
+            ((0.0, -0.132, 1.03), 0.022),
+            ((-0.194, 0.0, 1.03), 0.022),
+            ((0.0, 0.132, 1.03), 0.022),
+        ],
+        "Tobi_Belt",
+        leather,
+        parent=root,
+        segs=8,
+        cap=False,
+    )
+    make_box("Tobi_Buckle", (0.052, 0.02, 0.046), (0.0, -0.15, 1.03), gold, parent=root, bevel=0.005)
+    make_box("Tobi_RadioPouch", (0.056, 0.072, 0.12), (-0.205, -0.02, 1.01), pouch, parent=root, bevel=0.008)
+    make_box("Tobi_RadioAnt", (0.01, 0.01, 0.11), (-0.21, -0.02, 1.11), pouch, parent=root)
+    make_box("Tobi_CasePouch", (0.058, 0.088, 0.11), (0.205, -0.01, 1.01), leather, parent=root, bevel=0.008)
+
+    add_relaxed_arms("Tobi", 0.24, 1.405, coat, skin, root, cuff_mat=coat_dark)
+    add_sculpted_head_and_face("Tobi", 1.645, skin, hair, eyes, lips, hair, root, scale=1.02)
+
+    # Neatly swept dark investigator hair
+    hair_rings = [
+        (0.0, 0.026, 1.64, 0.095, 0.106),
+        (0.0, 0.012, 1.71, 0.104, 0.118),
+        (0.0, 0.012, 1.762, 0.092, 0.108),
+        (0.0, 0.016, 1.792, 0.056, 0.068),
+    ]
+    loft_rings(hair_rings, "Tobi_HairCap", hair, parent=root, segs=20, subdiv=1)
+    # Crisp slight front wave swoop
+    make_tube(
+        [((-0.06, -0.08, 1.745), 0.02), ((0.01, -0.096, 1.758), 0.025), ((0.072, -0.068, 1.74), 0.02)],
+        "Tobi_HairFront",
+        hair,
+        parent=root,
+        segs=8,
+    )
+
+    export_character(root, "tobi.glb")
+
+
 def build_all():
     clear_scene()
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -796,6 +902,7 @@ def build_all():
     build_lind()
     build_elena()
     build_soren()
+    build_tobi()
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_OUT))
     print(f"Saved {BLEND_OUT}")
 

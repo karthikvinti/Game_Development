@@ -2,7 +2,7 @@ extends StaticBody3D
 
 @export var display_name: String = "Object"
 @export var prompt_verb: String = "Inspect"
-@export var speaker: String = "Aarav"
+@export var speaker: String = "Tobi (Officer)"
 @export_multiline var dialogue_text: String = "Nothing unusual here."
 @export var grants_clue_id: String = ""
 @export var clue_summary: String = ""

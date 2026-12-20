@@ -26,6 +26,7 @@ var _is_left_dragging: bool = false
 var _left_drag_dist: float = 0.0
 var _is_tilt_dragging: bool = false
 var _inspector: Node3D = null
+var _tobi_model: Node3D = null
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
@@ -33,8 +34,10 @@ func _ready() -> void:
 	if camera:
 		base_fov = camera.fov
 		target_fov = base_fov
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Cursor is VISIBLE by default; press ESC to hide/capture it for FPS mouse look
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_apply_pending_spawn()
+	_spawn_tobi_character()
 
 	var insp_script: Script = load("res://scripts/room_inspector.gd")
 	if insp_script:
@@ -51,6 +54,23 @@ func _ready() -> void:
 		hud.connect("virtual_inspect_pressed", _toggle_inspector)
 	if hud.has_signal("virtual_camera_pressed"):
 		hud.connect("virtual_camera_pressed", _cycle_camera_angle)
+
+func _spawn_tobi_character() -> void:
+	var tobi_scene: PackedScene = load("res://assets/models/tobi.glb")
+	if tobi_scene == null:
+		return
+	_tobi_model = tobi_scene.instantiate() as Node3D
+	_tobi_model.name = "TobiModel"
+	# Feet planted at floor (y=0); Player origin is y=0.95. Rotate PI so Tobi faces -Z (forward)
+	_tobi_model.position = Vector3(0.0, -0.95, 0.0)
+	_tobi_model.rotation.y = PI
+	# Hidden in first-person view; shown automatically in Camera Angles 2-6 & 3D Inspect
+	_tobi_model.visible = false
+	add_child(_tobi_model)
+
+func set_character_visible(show: bool) -> void:
+	if _tobi_model:
+		_tobi_model.visible = show
 
 func _toggle_inspector() -> void:
 	if _inspector and _inspector.has_method("toggle"):
@@ -165,10 +185,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.toggle_help()
 		elif hud.has_method("is_notebook_open") and hud.is_notebook_open():
 			hud.toggle_notebook()
-		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		else:
+		elif Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	if event.is_action_pressed("toggle_notebook"):
 		if hud.has_method("toggle_notebook"):

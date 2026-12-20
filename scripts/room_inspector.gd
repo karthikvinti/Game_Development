@@ -390,6 +390,10 @@ func _activate() -> void:
 		_cam.make_current()
 	if _hud and _hud.has_method("set_prompt"):
 		_hud.set_prompt("")
+	if _player_cam:
+		var pl := _player_cam.get_parent().get_parent()
+		if pl and pl.has_method("set_character_visible"):
+			pl.set_character_visible(true)
 
 func _deactivate() -> void:
 	_cancel_glide()
@@ -404,7 +408,11 @@ func _deactivate() -> void:
 	_restore_cutaway()
 	if _player_cam:
 		_player_cam.make_current()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		var pl := _player_cam.get_parent().get_parent()
+		if pl and pl.has_method("set_character_visible"):
+			pl.set_character_visible(false)
+	# Keep cursor visible by default when returning to Player View (ESC hides cursor)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh_preset_highlights()
 
 func toggle() -> void:

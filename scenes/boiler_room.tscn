@@ -225,7 +225,7 @@ shape = SubResource("Shape_bench")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 2.75, -4.78)
 script = ExtResource("4_interact")
 display_name = "Boiler Utility Clock"
-speaker = "Aarav"
+speaker = "Tobi (Officer)"
 dialogue_text = "Stopped at 22:18 — the exact same minute as the Grand Lobby clock. Both are wired onto the secondary relay behind that panel."
 grants_clue_id = "boiler_clock"
 clue_summary = "Second clock in Boiler Room also frozen at 22:18 on the secondary relay."
@@ -237,7 +237,7 @@ shape = SubResource("Shape_clock")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 1.35, -4.72)
 script = ExtResource("4_interact")
 display_name = "Lower Shaft Hatch (LOCKED)"
-speaker = "Aarav"
+speaker = "Tobi (Officer)"
 dialogue_text = "A heavy riveted bulkhead hatch hidden behind the boiler pipes. The red lock light glows dimly—balance the East-wall breaker panel to exactly 55 kW to release the mag-lock."
 grants_clue_id = "hatch_grease"
 clue_summary = "Hidden Lower Shaft Hatch is locked at 55 kW load; fresh grease marks the wheel."
@@ -249,7 +249,7 @@ shape = SubResource("Shape_hatch")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 1.05, 1.65)
 script = ExtResource("4_interact")
 display_name = "Generator Load Plaque"
-speaker = "Aarav"
+speaker = "Tobi (Officer)"
 dialogue_text = "Stenciled inside the console lid: 'AUXILIARY SHAFT LOCK requires EXACTLY 55 kW. Relay A = 20 kW · Relay B = 35 kW · Relay C = 15 kW.'"
 grants_clue_id = "breaker_formula"
 clue_summary = "Generator plaque: Shaft Hatch unlocks at exactly 55 kW (A=20, B=35, C=15)."
@@ -261,7 +261,7 @@ shape = SubResource("Shape_small")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.18, 0.98, 2.95)
 script = ExtResource("4_interact")
 display_name = "Insulated Wire Cutters"
-speaker = "Aarav"
+speaker = "Tobi (Officer)"
 dialogue_text = "Heavy-duty diagonal cutters with faint flecks of braided steel—and an orange thread caught on the workbench edge. Whoever cut the cable-car brake sensor works right here."
 grants_clue_id = "wire_cutters"
 clue_summary = "Insulated wire cutters on Soren's bench hold braided steel flecks & orange fiber."
@@ -273,7 +273,7 @@ shape = SubResource("Shape_small")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.65, 0.98, 2.78)
 script = ExtResource("4_interact")
 display_name = "Service Clipboard"
-speaker = "Aarav"
+speaker = "Tobi (Officer)"
 dialogue_text = "A faded maintenance slip initialed 'M.R.' — Maya signed into the lower monitoring shaft three days before she vanished. Beneath it is a note: 'PA relay spliced to Room 204 tape deck.'"
 grants_clue_id = "pa_relay_note"
 clue_summary = "Maya's slip confirms she entered the lower shaft and spliced the PA relay."
@@ -455,7 +455,7 @@ layout_mode = 2
 
 [node name="SpeakerLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
 layout_mode = 2
-text = "AARAV"
+text = "TOBI"
 
 [node name="TextLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
 layout_mode = 2

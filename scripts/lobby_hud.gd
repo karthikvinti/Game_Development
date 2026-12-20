@@ -296,7 +296,7 @@ func _build_dynamic_ui() -> void:
 	var h_body := Label.new()
 	h_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h_body.add_theme_font_size_override("font_size", 14)
-	h_body.text = "• WALK: W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• CAMERA ANGLES: Press C to cycle, or keys 1-6 (Player, Corner, Top-Down, Front, Side, Close-Up)\n• ROTATE ROOM: Press V (or click [V] 3D Inspect) — drag to spin clean 3D room!\n    Lock X, Y, Z axes or FREE orbit · Scroll = Zoom · G = Toggle axis lines\n• INTERACT / TALK / DOORS: Press E or Enter  ·  or Click directly on objects\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Cursor"
+	h_body.text = "• WALK (Officer Tobi): W A S D  ·  Arrow Keys (↑ ↓ ← →)  ·  On-screen ▲ ▼ ◀ ▶ buttons\n• CAMERA ANGLES: Press C to cycle, or keys 1-6 (2-6 show Officer Tobi in 3rd person!)\n• ROTATE ROOM: Press V (or click [V] 3D Inspect) — drag to spin clean 3D room!\n    Lock X, Y, Z axes or FREE orbit · Scroll = Zoom · G = Toggle axis lines\n• INTERACT / TALK / DOORS: Press E or Enter  ·  or Click directly on objects\n• TOOLS: F = Flashlight  ·  TAB / J = Case Notebook  ·  R = Reset  ·  ESC = Hide/Show Cursor"
 	h_vbox.add_child(h_body)
 
 	var h_close := Button.new()
@@ -409,7 +409,7 @@ func show_dialogue(data: Dictionary) -> void:
 		_active_npc.stop_talking()
 
 	_active_npc = data.get("npc", null)
-	speaker_label.text = str(data.get("speaker", "Aarav")).to_upper()
+	speaker_label.text = str(data.get("speaker", "Tobi (Officer)")).to_upper()
 
 	_active_lines.clear()
 	var incoming = data.get("lines", null)
@@ -498,9 +498,7 @@ func toggle_notebook() -> void:
 	notebook_panel.visible = not notebook_panel.visible
 	if notebook_panel.visible:
 		_refresh_notebook()
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	else:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func toggle_help() -> void:
 	if not help_panel:
@@ -508,10 +506,7 @@ func toggle_help() -> void:
 	if notebook_panel and notebook_panel.visible:
 		notebook_panel.visible = false
 	help_panel.visible = not help_panel.visible
-	if help_panel.visible:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	else:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _refresh_notebook() -> void:
 	if GameState.clues_found.is_empty():

@@ -29,6 +29,8 @@ var is_third_person: bool = true
 var _is_left_dragging: bool = false
 var _left_drag_dist: float = 0.0
 var _is_tilt_dragging: bool = false
+var _active_touches: Dictionary = {}
+var _prev_pinch_dist: float = 0.0
 var _inspector: Node3D = null
 var _tobi_model: Node3D = null
 var _tobi_label: Label3D = null
@@ -249,7 +251,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_reset_camera_angles()
 			return
 
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if _is_tilt_dragging:
 			_apply_room_roll(event.relative.x, event.relative.y)
 		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -276,6 +278,30 @@ func _unhandled_input(event: InputEvent) -> void:
 					_is_left_dragging = false
 					if _left_drag_dist < 8.0 and not _is_ui_blocking():
 						_try_click_interact(event.position)
+
+	# Native mobile multi-touch drag look + pinch-to-zoom
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_active_touches[event.index] = event.position
+		else:
+			_active_touches.erase(event.index)
+		if _active_touches.size() < 2:
+			_prev_pinch_dist = 0.0
+
+	if event is InputEventScreenDrag:
+		_active_touches[event.index] = event.position
+		if _active_touches.size() == 2:
+			var pts: Array = _active_touches.values()
+			var dist: float = (pts[0] as Vector2).distance_to(pts[1] as Vector2)
+			if _prev_pinch_dist > 0.0:
+				var delta_pinch: float = dist - _prev_pinch_dist
+				target_fov = clamp(target_fov - delta_pinch * 0.08, min_fov, max_fov)
+			_prev_pinch_dist = dist
+		elif _active_touches.size() == 1:
+			_apply_room_rotation(event.relative.x, event.relative.y, mouse_sensitivity * 1.65)
+
+	if event is InputEventMagnifyGesture:
+		target_fov = clamp(target_fov - (event.factor - 1.0) * 18.0, min_fov, max_fov)
 
 	if event is InputEventPanGesture:
 		_apply_room_rotation(event.delta.x * 16.0, event.delta.y * 16.0, pan_sensitivity * 0.25)

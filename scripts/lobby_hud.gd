@@ -105,6 +105,18 @@ func _build_dynamic_ui() -> void:
 	toast_label.modulate = Color(1.0, 0.82, 0.45, 0.0)
 	add_child(toast_label)
 
+	# Compact top-left Notes button (for mobile / touch players without TAB key)
+	var notes_btn := Button.new()
+	notes_btn.offset_left = 128.0
+	notes_btn.offset_top = 12.0
+	notes_btn.offset_right = 248.0
+	notes_btn.offset_bottom = 42.0
+	notes_btn.text = "Notes [TAB]"
+	notes_btn.focus_mode = Control.FOCUS_NONE
+	notes_btn.modulate = Color(1.0, 0.88, 0.56, 0.92)
+	notes_btn.pressed.connect(toggle_notebook)
+	add_child(notes_btn)
+
 	# Compact top-right buttons: [C] Cam Angle, [V] 3D Inspect & [H] Help
 	var cam_btn := Button.new()
 	cam_btn.anchor_left = 1.0
@@ -169,20 +181,20 @@ func _build_dynamic_ui() -> void:
 	prompt_label.offset_top = -164.0
 	prompt_label.offset_bottom = -134.0
 
-	# Translucent On-Screen D-Pad (bottom-left)
+	# Translucent On-Screen D-Pad (bottom-left, thumb-friendly for mobile!)
 	pad_anchor = Control.new()
 	pad_anchor.anchor_top = 1.0
 	pad_anchor.anchor_bottom = 1.0
-	pad_anchor.offset_left = 18.0
-	pad_anchor.offset_top = -158.0
-	pad_anchor.offset_right = 182.0
-	pad_anchor.offset_bottom = -14.0
+	pad_anchor.offset_left = 16.0
+	pad_anchor.offset_top = -190.0
+	pad_anchor.offset_right = 206.0
+	pad_anchor.offset_bottom = -12.0
 	add_child(pad_anchor)
 
-	var btn_up := _make_pad_button("▲", Vector2(54, 0), Vector2(46, 44))
-	var btn_down := _make_pad_button("▼", Vector2(54, 96), Vector2(46, 44))
-	var btn_left := _make_pad_button("◀", Vector2(4, 48), Vector2(46, 44))
-	var btn_right := _make_pad_button("▶", Vector2(104, 48), Vector2(46, 44))
+	var btn_up := _make_pad_button("▲", Vector2(62, 0), Vector2(56, 54))
+	var btn_down := _make_pad_button("▼", Vector2(62, 118), Vector2(56, 54))
+	var btn_left := _make_pad_button("◀", Vector2(2, 59), Vector2(56, 54))
+	var btn_right := _make_pad_button("▶", Vector2(122, 59), Vector2(56, 54))
 
 	btn_up.button_down.connect(func() -> void: pad_up = true)
 	btn_up.button_up.connect(func() -> void: pad_up = false)
@@ -205,24 +217,24 @@ func _build_dynamic_ui() -> void:
 	pad_anchor.add_child(btn_left)
 	pad_anchor.add_child(btn_right)
 
-	# Compact Action Buttons (bottom-right)
+	# Compact Action Buttons (bottom-right, thumb-friendly for mobile!)
 	act_anchor = Control.new()
 	act_anchor.anchor_left = 1.0
 	act_anchor.anchor_right = 1.0
 	act_anchor.anchor_top = 1.0
 	act_anchor.anchor_bottom = 1.0
-	act_anchor.offset_left = -168.0
-	act_anchor.offset_top = -114.0
-	act_anchor.offset_right = -18.0
-	act_anchor.offset_bottom = -16.0
+	act_anchor.offset_left = -176.0
+	act_anchor.offset_top = -132.0
+	act_anchor.offset_right = -14.0
+	act_anchor.offset_bottom = -14.0
 	add_child(act_anchor)
 
-	var btn_talk := _make_pad_button("E / Enter  Talk", Vector2(0, 0), Vector2(148, 42))
-	btn_talk.add_theme_font_size_override("font_size", 14)
+	var btn_talk := _make_pad_button("E / Talk", Vector2(0, 0), Vector2(154, 52))
+	btn_talk.add_theme_font_size_override("font_size", 16)
 	btn_talk.pressed.connect(func() -> void: emit_signal("virtual_interact_pressed"))
 
-	var btn_torch := _make_pad_button("F  Torch", Vector2(0, 50), Vector2(142, 42))
-	btn_torch.add_theme_font_size_override("font_size", 14)
+	var btn_torch := _make_pad_button("F / Torch", Vector2(0, 60), Vector2(154, 52))
+	btn_torch.add_theme_font_size_override("font_size", 16)
 	btn_torch.pressed.connect(func() -> void: emit_signal("virtual_torch_pressed"))
 
 	act_anchor.add_child(btn_talk)

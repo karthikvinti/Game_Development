@@ -26,6 +26,8 @@ var _readout: Label
 var _axis_buttons: Dictionary = {}
 var _preset_buttons: Array[Button] = []
 var _dragging: bool = false
+var _touches: Dictionary = {}
+var _prev_pinch: float = 0.0
 var _glide_tween: Tween = null
 var _presets: Array[Dictionary] = []
 
@@ -470,6 +472,43 @@ func handle_input(event: InputEvent) -> bool:
 			if _dragging:
 				_cancel_glide()
 			return true
+
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		if _touches.size() < 2:
+			_prev_pinch = 0.0
+		return true
+
+	if event is InputEventScreenDrag:
+		_touches[event.index] = event.position
+		_cancel_glide()
+		if _touches.size() == 2:
+			var pts: Array = _touches.values()
+			var d: float = (pts[0] as Vector2).distance_to(pts[1] as Vector2)
+			if _prev_pinch > 0.0:
+				distance = clamp(distance - (d - _prev_pinch) * 0.03, min_distance, max_distance)
+				_apply_transform()
+				_update_readout()
+			_prev_pinch = d
+		else:
+			var dx_t: float = event.relative.x
+			var dy_t: float = event.relative.y
+			var deg_t: float = rad_to_deg(orbit_speed) * 1.25
+			if axis_mode == "X":
+				angles_deg.x = wrapf(angles_deg.x - dy_t * deg_t, -180.0, 180.0)
+			elif axis_mode == "Y":
+				angles_deg.y = wrapf(angles_deg.y - dx_t * deg_t, -180.0, 180.0)
+			elif axis_mode == "Z":
+				angles_deg.z = wrapf(angles_deg.z + dx_t * deg_t, -180.0, 180.0)
+			else:
+				angles_deg.y = wrapf(angles_deg.y - dx_t * deg_t, -180.0, 180.0)
+				angles_deg.x = clamp(angles_deg.x - dy_t * deg_t, -85.0, 85.0)
+			_apply_transform()
+			_update_readout()
+		return true
 
 	if event is InputEventMouseMotion and _dragging:
 		var dx: float = event.relative.x

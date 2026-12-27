@@ -32,6 +32,7 @@ var toast_label: Label
 var notebook_panel: PanelContainer
 var notebook_list: Label
 var help_panel: PanelContainer
+var settings_panel: PanelContainer
 var next_btn: Button
 var line_progress_label: Label
 var pad_anchor: Control
@@ -113,7 +114,20 @@ func _build_dynamic_ui() -> void:
 	notes_btn.pressed.connect(toggle_notebook)
 	add_child(notes_btn)
 
-	# Compact top-right buttons: [C] Cam Angle, [V] 3D Inspect & [H] Help
+	# Compact top-right buttons: [C] Cam, [V] Inspect, Settings, [H] Help
+	var settings_btn := Button.new()
+	settings_btn.anchor_left = 1.0
+	settings_btn.anchor_right = 1.0
+	settings_btn.offset_left = -486.0
+	settings_btn.offset_top = 48.0
+	settings_btn.offset_right = -392.0
+	settings_btn.offset_bottom = 78.0
+	settings_btn.text = "Settings"
+	settings_btn.focus_mode = Control.FOCUS_NONE
+	settings_btn.modulate = Color(0.92, 0.94, 0.98, 0.92)
+	settings_btn.pressed.connect(toggle_settings)
+	add_child(settings_btn)
+
 	var cam_btn := Button.new()
 	cam_btn.anchor_left = 1.0
 	cam_btn.anchor_right = 1.0
@@ -293,6 +307,9 @@ func _build_dynamic_ui() -> void:
 	h_vbox.add_child(h_close)
 	add_child(help_panel)
 
+	# Quick In-Game Settings Overlay
+	_build_settings_panel()
+
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -471,6 +488,160 @@ func _close_dialogue() -> void:
 		_active_npc.stop_talking()
 	_active_npc = null
 
+func _build_settings_panel() -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.anchor_left = 0.5
+	settings_panel.anchor_top = 0.5
+	settings_panel.anchor_right = 0.5
+	settings_panel.anchor_bottom = 0.5
+	settings_panel.offset_left = -280.0
+	settings_panel.offset_top = -205.0
+	settings_panel.offset_right = 280.0
+	settings_panel.offset_bottom = 205.0
+	settings_panel.visible = false
+
+	var sm := MarginContainer.new()
+	sm.add_theme_constant_override("margin_left", 24)
+	sm.add_theme_constant_override("margin_right", 24)
+	sm.add_theme_constant_override("margin_top", 20)
+	sm.add_theme_constant_override("margin_bottom", 18)
+	settings_panel.add_child(sm)
+
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 12)
+	sm.add_child(sv)
+
+	var stitle := Label.new()
+	stitle.text = "SETTINGS  ·  WHITEOUT: STATION 9"
+	stitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stitle.add_theme_font_size_override("font_size", 18)
+	stitle.modulate = Color(0.96, 0.82, 0.52, 1.0)
+	sv.add_child(stitle)
+
+	# 1. Look Sensitivity slider
+	var sens_row := HBoxContainer.new()
+	sens_row.add_theme_constant_override("separation", 12)
+	var sens_lbl := Label.new()
+	sens_lbl.text = "Look Sensitivity: %.1fx" % GameState.look_sensitivity_scale
+	sens_lbl.custom_minimum_size = Vector2(180, 0)
+	var sens_slider := HSlider.new()
+	sens_slider.min_value = 0.4
+	sens_slider.max_value = 2.4
+	sens_slider.step = 0.1
+	sens_slider.value = GameState.look_sensitivity_scale
+	sens_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sens_slider.value_changed.connect(func(v: float) -> void:
+		GameState.look_sensitivity_scale = v
+		sens_lbl.text = "Look Sensitivity: %.1fx" % v
+	)
+	sens_row.add_child(sens_lbl)
+	sens_row.add_child(sens_slider)
+	sv.add_child(sens_row)
+
+	# 2. Joystick Size selector
+	var joy_row := HBoxContainer.new()
+	joy_row.add_theme_constant_override("separation", 8)
+	var joy_lbl := Label.new()
+	joy_lbl.text = "Joystick Size:"
+	joy_lbl.custom_minimum_size = Vector2(140, 0)
+	joy_row.add_child(joy_lbl)
+	for pair in [["Normal", 0.78], ["Large", 1.0], ["XL", 1.24]]:
+		var jb := Button.new()
+		jb.text = str(pair[0])
+		var sc: float = float(pair[1])
+		jb.focus_mode = Control.FOCUS_NONE
+		jb.pressed.connect(func() -> void:
+			GameState.joystick_scale = sc
+			if virtual_joystick and virtual_joystick.has_method("apply_scale_preset"):
+				virtual_joystick.apply_scale_preset(sc)
+		)
+		joy_row.add_child(jb)
+	sv.add_child(joy_row)
+
+	# 3. Graphics Quality selector
+	var gfx_row := HBoxContainer.new()
+	gfx_row.add_theme_constant_override("separation", 8)
+	var gfx_lbl := Label.new()
+	gfx_lbl.text = "Graphics:"
+	gfx_lbl.custom_minimum_size = Vector2(140, 0)
+	gfx_row.add_child(gfx_lbl)
+	for q in ["low", "medium", "high"]:
+		var qb := Button.new()
+		qb.text = q.capitalize()
+		qb.focus_mode = Control.FOCUS_NONE
+		qb.pressed.connect(func() -> void:
+			GameState.graphics_quality = q
+			GameState.notify_settings_changed()
+		)
+		gfx_row.add_child(qb)
+	sv.add_child(gfx_row)
+
+	# 4. NPC Name Tags toggle
+	var tag_cb := CheckButton.new()
+	tag_cb.text = "Show Character Name Tags (NPCs)"
+	tag_cb.button_pressed = GameState.show_npc_names
+	tag_cb.focus_mode = Control.FOCUS_NONE
+	tag_cb.toggled.connect(func(on: bool) -> void:
+		GameState.show_npc_names = on
+		GameState.notify_settings_changed()
+	)
+	sv.add_child(tag_cb)
+
+	# 5. Flashlight Default toggle
+	var fl_cb := CheckButton.new()
+	fl_cb.text = "Flashlight ON by Default"
+	fl_cb.button_pressed = GameState.flashlight_default_on
+	fl_cb.focus_mode = Control.FOCUS_NONE
+	fl_cb.toggled.connect(func(on: bool) -> void:
+		GameState.flashlight_default_on = on
+	)
+	sv.add_child(fl_cb)
+
+	# 6. Camera View Mode toggle
+	var vp_cb := CheckButton.new()
+	vp_cb.text = "3rd-Person View (Show Officer Tobi)"
+	vp_cb.button_pressed = GameState.third_person_view
+	vp_cb.focus_mode = Control.FOCUS_NONE
+	vp_cb.toggled.connect(func(on: bool) -> void:
+		GameState.third_person_view = on
+		GameState.notify_settings_changed()
+	)
+	sv.add_child(vp_cb)
+
+	# Bottom buttons: Title Screen + Close
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 14)
+	var title_btn := Button.new()
+	title_btn.text = "Title Screen"
+	title_btn.focus_mode = Control.FOCUS_NONE
+	title_btn.pressed.connect(func() -> void:
+		transition_to_scene("res://scenes/intro.tscn")
+	)
+	var close_btn := Button.new()
+	close_btn.text = "Done"
+	close_btn.custom_minimum_size = Vector2(120, 0)
+	close_btn.focus_mode = Control.FOCUS_NONE
+	close_btn.pressed.connect(toggle_settings)
+	btn_row.add_child(title_btn)
+	btn_row.add_child(close_btn)
+	sv.add_child(btn_row)
+
+	add_child(settings_panel)
+
+func is_settings_open() -> bool:
+	return settings_panel != null and settings_panel.visible
+
+func toggle_settings() -> void:
+	if not settings_panel:
+		return
+	if help_panel and help_panel.visible:
+		help_panel.visible = false
+	if notebook_panel and notebook_panel.visible:
+		notebook_panel.visible = false
+	settings_panel.visible = not settings_panel.visible
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func is_notebook_open() -> bool:
 	return notebook_panel != null and notebook_panel.visible
 
@@ -480,6 +651,8 @@ func is_help_open() -> bool:
 func toggle_notebook() -> void:
 	if not notebook_panel:
 		return
+	if settings_panel and settings_panel.visible:
+		settings_panel.visible = false
 	if help_panel and help_panel.visible:
 		help_panel.visible = false
 	notebook_panel.visible = not notebook_panel.visible
@@ -490,6 +663,8 @@ func toggle_notebook() -> void:
 func toggle_help() -> void:
 	if not help_panel:
 		return
+	if settings_panel and settings_panel.visible:
+		settings_panel.visible = false
 	if notebook_panel and notebook_panel.visible:
 		notebook_panel.visible = false
 	help_panel.visible = not help_panel.visible

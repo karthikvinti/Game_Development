@@ -57,11 +57,14 @@ func _ready() -> void:
 		target_fov = base_fov
 	# Cursor is VISIBLE by default; press ESC to hide/capture it for FPS mouse look
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	is_third_person = third_person_default
+	is_third_person = GameState.third_person_view
 	_apply_pending_spawn()
 	_spawn_tobi_character()
 	_setup_camera_rig()
 	_apply_view_mode()
+	if flashlight:
+		flashlight.visible = GameState.flashlight_default_on
+	GameState.settings_changed.connect(_on_settings_changed)
 
 	var insp_script: Script = load("res://scripts/room_inspector.gd")
 	if insp_script:
@@ -114,6 +117,10 @@ func _apply_view_mode() -> void:
 	if is_third_person:
 		head.rotation.x = clamp(pitch, -0.85, 0.45)
 
+func _on_settings_changed() -> void:
+	is_third_person = GameState.third_person_view
+	_apply_view_mode()
+
 func _spawn_tobi_character() -> void:
 	var tobi_scene: PackedScene = load("res://assets/models/tobi.glb")
 	if tobi_scene == null:
@@ -130,19 +137,7 @@ func _spawn_tobi_character() -> void:
 	_arm_r = _create_pivot(_tobi_model, "TobiArmR", Vector3(0.24, 1.40, 0.0), TOBI_ARM_R)
 	_leg_l = _create_pivot(_tobi_model, "TobiLegL", Vector3(-0.105, 0.85, 0.0), TOBI_LEG_L)
 	_leg_r = _create_pivot(_tobi_model, "TobiLegR", Vector3(0.105, 0.85, 0.0), TOBI_LEG_R)
-
-	# Crisp overhead nameplate clearly marking ONLY the main player as Tobi
-	_tobi_label = Label3D.new()
-	_tobi_label.text = "TOBI (You)"
-	_tobi_label.position = Vector3(0.0, 2.02, 0.0)
-	_tobi_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_tobi_label.no_depth_test = true
-	_tobi_label.font_size = 34
-	_tobi_label.pixel_size = 0.0028
-	_tobi_label.modulate = Color(1.0, 0.84, 0.42, 0.95)
-	_tobi_label.outline_size = 8
-	_tobi_label.outline_modulate = Color(0.04, 0.05, 0.08, 0.9)
-	_tobi_model.add_child(_tobi_label)
+	# Overhead name label intentionally disabled for clean visual immersion
 
 func _create_pivot(model: Node3D, pivot_name: String, pos: Vector3, names: Array) -> Node3D:
 	var pivot := Node3D.new()
@@ -196,10 +191,11 @@ func _toggle_flashlight() -> void:
 	flashlight.visible = not flashlight.visible
 
 func _apply_room_rotation(dx: float, dy: float, sens: float) -> void:
-	rotate_y(-dx * sens)
+	var s: float = sens * GameState.look_sensitivity_scale
+	rotate_y(-dx * s)
 	var min_p: float = -0.85 if is_third_person else -1.35
 	var max_p: float = 0.45 if is_third_person else 1.35
-	pitch = clamp(pitch - dy * sens, min_p, max_p)
+	pitch = clamp(pitch - dy * s, min_p, max_p)
 	head.rotation.x = pitch
 
 func _apply_room_roll(dx: float, dy: float) -> void:
@@ -219,6 +215,8 @@ func _is_ui_blocking() -> bool:
 	if hud.has_method("is_notebook_open") and hud.is_notebook_open():
 		return true
 	if hud.has_method("is_help_open") and hud.is_help_open():
+		return true
+	if hud.has_method("is_settings_open") and hud.is_settings_open():
 		return true
 	return false
 
@@ -307,7 +305,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_apply_room_rotation(event.delta.x * 16.0, event.delta.y * 16.0, pan_sensitivity * 0.25)
 
 	if event.is_action_pressed("ui_cancel"):
-		if hud.has_method("is_help_open") and hud.is_help_open():
+		if hud.has_method("is_settings_open") and hud.is_settings_open():
+			hud.toggle_settings()
+		elif hud.has_method("is_help_open") and hud.is_help_open():
 			hud.toggle_help()
 		elif hud.has_method("is_notebook_open") and hud.is_notebook_open():
 			hud.toggle_notebook()

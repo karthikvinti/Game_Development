@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/boiler_room.glb" id="1_boiler_glb"]
 [ext_resource type="PackedScene" path="res://assets/models/soren.glb" id="2_soren_glb"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/boiler_room.gd" id="6_boiler_mgr"]
 [ext_resource type="Script" path="res://scripts/boiler_relay.gd" id="7_relay"]
 [ext_resource type="Script" path="res://scripts/npc_controller.gd" id="8_npc"]
+[ext_resource type="Texture2D" path="res://assets/art/boiler_clock_face.png" id="9_clock_tex"]
 
 [sub_resource type="Environment" id="Environment_boiler"]
 background_mode = 1
@@ -86,6 +87,17 @@ size = Vector3(0.22, 0.045, 0.045)
 [sub_resource type="SphereMesh" id="Mesh_lamp"]
 radius = 0.048
 height = 0.096
+
+[sub_resource type="StandardMaterial3D" id="Mat_boiler_clock_dial"]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+albedo_texture = ExtResource("9_clock_tex")
+roughness = 0.45
+
+[sub_resource type="QuadMesh" id="Mesh_boiler_clock_dial"]
+material = SubResource("Mat_boiler_clock_dial")
+size = Vector2(0.78, 0.78)
 
 [node name="BoilerRoom" type="Node3D"]
 script = ExtResource("6_boiler_mgr")
@@ -232,6 +244,10 @@ clue_summary = "Second clock in Boiler Room also frozen at 22:18 on the secondar
 
 [node name="Col" type="CollisionShape3D" parent="Interactables/BoilerClock"]
 shape = SubResource("Shape_clock")
+
+[node name="DialFace" type="MeshInstance3D" parent="Interactables/BoilerClock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.095)
+mesh = SubResource("Mesh_boiler_clock_dial")
 
 [node name="ShaftHatch" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 1.35, -4.72)
@@ -382,7 +398,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 fov = 68.0
 
 [node name="Flashlight" type="SpotLight3D" parent="Player/Head"]
-visible = true
+visible = false
 light_color = Color(0.95, 0.92, 0.84, 1)
 light_energy = 3.2
 shadow_enabled = true

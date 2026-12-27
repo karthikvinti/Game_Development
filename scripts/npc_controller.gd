@@ -43,6 +43,7 @@ func _add_nameplate() -> void:
 	tag.modulate = Color(0.84, 0.9, 0.98, 0.92)
 	tag.outline_size = 8
 	tag.outline_modulate = Color(0.04, 0.05, 0.08, 0.88)
+	tag.visible = GameState.show_npc_names
 	add_child(tag)
 
 func _setup_limb_pivots() -> void:

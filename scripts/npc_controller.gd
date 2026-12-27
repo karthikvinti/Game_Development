@@ -11,83 +11,122 @@ var is_talking: bool = false
 var _talk_timer: float = 0.0
 var _t: float = 0.0
 var _base_yaw: float = 0.0
+var _left_pivot: Node3D
+var _right_pivot: Node3D
+var _head_pivot: Node3D
 var _player: Node3D
-var _sprite: Sprite3D = null
-var _sprite_base_y: float = 0.0
-var _target_height: float = 1.78
+
+const ARM_LEFT_TOKENS := ["_Arm_-1", "_Cuff_-1", "_Hand_-1", "_Thumb_-1", "_ArmRefl_-1"]
+const ARM_RIGHT_TOKENS := ["_Arm_1", "_Cuff_1", "_Hand_1", "_Thumb_1", "_ArmRefl_1"]
+const HEAD_TOKENS := [
+	"_Head", "_Ear_", "_Nose", "_EyeW_", "_Iris_", "_Brow_", "_Lips",
+	"_HairCap", "_HairSide_", "_HairWave_", "_HairBack", "_HairTie", "_Braid",
+	"_Beard", "_Mustache", "_Beanie", "_BrowScar",
+	"_Rim_", "_Lens_", "_Temple_", "_Bridge"
+]
 
 func _ready() -> void:
 	_base_yaw = rotation.y
 	_player = get_node_or_null("../../Player") as Node3D
-	_setup_cartoon_sprite()
+	_setup_limb_pivots()
+	var model := get_node_or_null("Model") as Node3D
+	if model:
+		model.visible = true
+		ToonStyle.apply_to_character(model)
+	if _head_pivot:
+		_head_pivot.scale = Vector3(1.16, 1.16, 1.16)
+	_add_contact_shadow()
 	_add_nameplate()
 
-func _pick_sprite_path() -> String:
-	var low: String = (name + " " + speaker + " " + display_name).to_lower()
-	if low.find("nadia") != -1:
-		_target_height = 1.78
-		return "res://assets/art/sprites/nadia_full.png"
-	if low.find("lind") != -1 or low.find("henrik") != -1:
-		_target_height = 1.88
-		return "res://assets/art/sprites/lind_full.png"
-	if low.find("elena") != -1:
-		_target_height = 1.76
-		return "res://assets/art/sprites/elena_full.png"
-	if low.find("soren") != -1:
-		_target_height = 1.82
-		return "res://assets/art/sprites/soren_full.png"
-	return ""
-
-func _setup_cartoon_sprite() -> void:
-	var spath: String = _pick_sprite_path()
-	if spath == "":
-		return
-	var tex: Texture2D = load(spath)
-	if tex == null:
-		return
-
-	# Hide legacy 3D mesh so only the vibrant ink-outlined cartoon character shows!
-	var old_model := get_node_or_null("Model") as Node3D
-	if old_model:
-		old_model.visible = false
-
-	_sprite = Sprite3D.new()
-	_sprite.name = "CartoonSprite"
-	_sprite.texture = tex
-	var px_size: float = _target_height / float(max(1, tex.get_height()))
-	_sprite.pixel_size = px_size
-	_sprite.centered = true
-	_sprite.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	_sprite.shaded = false
-	_sprite.transparent = true
-	_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	_sprite.position = Vector3(0.0, 0.0, 0.0)
-	_sprite_base_y = 0.0
-	add_child(_sprite)
-
-	# Grounded soft shadow disc right beneath boots
+func _add_contact_shadow() -> void:
 	var sh_tex: Texture2D = load("res://assets/art/sprites/shadow_disc.png")
-	if sh_tex:
-		var sh := MeshInstance3D.new()
-		sh.name = "ContactShadow"
-		var qm := QuadMesh.new()
-		qm.size = Vector2(0.88, 0.62)
-		var sm := StandardMaterial3D.new()
-		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		sm.albedo_texture = sh_tex
-		qm.material = sm
-		sh.mesh = qm
-		sh.rotation.x = -PI * 0.5
-		sh.position = Vector3(0.0, 0.015, 0.0)
-		add_child(sh)
+	if sh_tex == null:
+		return
+	var sh := MeshInstance3D.new()
+	sh.name = "ContactShadow"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.84, 0.84)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_texture = sh_tex
+	qm.material = sm
+	sh.mesh = qm
+	sh.rotation.x = -PI * 0.5
+	sh.position = Vector3(0.0, 0.014, 0.0)
+	add_child(sh)
+
+func _setup_limb_pivots() -> void:
+	var model := get_node_or_null("Model")
+	if model == null:
+		return
+
+	_left_pivot = Node3D.new()
+	_left_pivot.name = "LeftShoulderPivot"
+	_left_pivot.position = Vector3(-0.22, shoulder_height, 0.0)
+	model.add_child(_left_pivot)
+
+	_right_pivot = Node3D.new()
+	_right_pivot.name = "RightShoulderPivot"
+	_right_pivot.position = Vector3(0.22, shoulder_height, 0.0)
+	model.add_child(_right_pivot)
+
+	_head_pivot = Node3D.new()
+	_head_pivot.name = "HeadPivot"
+	_head_pivot.position = Vector3(0.0, neck_height, 0.0)
+	model.add_child(_head_pivot)
+
+	var left_nodes: Array[Node3D] = []
+	var right_nodes: Array[Node3D] = []
+	var head_nodes: Array[Node3D] = []
+
+	_collect_limb_nodes(model, left_nodes, right_nodes, head_nodes)
+	for n in left_nodes:
+		_reparent_keep_transform(n, _left_pivot)
+	for n in right_nodes:
+		_reparent_keep_transform(n, _right_pivot)
+	for n in head_nodes:
+		_reparent_keep_transform(n, _head_pivot)
+
+func _collect_limb_nodes(
+	node: Node,
+	left_nodes: Array[Node3D],
+	right_nodes: Array[Node3D],
+	head_nodes: Array[Node3D]
+) -> void:
+	for child in node.get_children():
+		if child == _left_pivot or child == _right_pivot or child == _head_pivot:
+			continue
+		if child is Node3D:
+			var nm: String = child.name
+			if _matches_any(nm, ARM_LEFT_TOKENS):
+				left_nodes.append(child)
+				continue
+			if _matches_any(nm, ARM_RIGHT_TOKENS):
+				right_nodes.append(child)
+				continue
+			if _matches_any(nm, HEAD_TOKENS):
+				head_nodes.append(child)
+				continue
+		_collect_limb_nodes(child, left_nodes, right_nodes, head_nodes)
+
+func _matches_any(text: String, tokens: Array) -> bool:
+	for tok in tokens:
+		if text.find(str(tok)) != -1:
+			return true
+	return false
+
+func _reparent_keep_transform(child: Node3D, new_parent: Node3D) -> void:
+	var xf: Transform3D = child.global_transform
+	child.get_parent().remove_child(child)
+	new_parent.add_child(child)
+	child.global_transform = xf
 
 func _add_nameplate() -> void:
 	var tag := Label3D.new()
 	tag.name = "NameTag"
 	tag.text = speaker if speaker != "" else display_name
-	tag.position = Vector3(0.0, _target_height + 0.16, 0.0)
+	tag.position = Vector3(0.0, 2.06, 0.0)
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
 	tag.font_size = 30
@@ -129,35 +168,57 @@ func interact() -> Dictionary:
 func _process(delta: float) -> void:
 	_t += delta
 
+	# Smoothly rotate entire 3D character to face Officer Tobi when nearby or talking
+	if _player:
+		var to_player: Vector3 = _player.global_position - global_position
+		var dist: float = Vector2(to_player.x, to_player.z).length()
+		var target_yaw: float = _base_yaw
+		if is_talking or dist <= look_range:
+			target_yaw = atan2(to_player.x, to_player.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, clamp(delta * turn_speed, 0.0, 1.0))
+
 	if _talk_timer > 0.0:
 		_talk_timer -= delta
 		if _talk_timer <= 0.0:
 			is_talking = false
 
-	# Lively cartoon breathing & expressive talking bounce/tilt
-	if _sprite:
-		if is_talking:
-			var speed: float = 7.5 if gesture_style == "urgent" else (8.4 if gesture_style == "nervous" else 6.2)
-			var bounce: float = abs(sin(_t * speed)) * 0.055
-			var squash: float = sin(_t * speed * 2.0) * 0.025
-			var wobble: float = sin(_t * speed * 0.7) * 0.032
-			_sprite.position.y = lerp(_sprite.position.y, _sprite_base_y + bounce, delta * 14.0)
-			_sprite.scale.y = lerp(_sprite.scale.y, 1.0 + squash, delta * 14.0)
-			_sprite.scale.x = lerp(_sprite.scale.x, 1.0 - squash * 0.65, delta * 14.0)
-			_sprite.rotation.z = lerp(_sprite.rotation.z, wobble, delta * 12.0)
-		else:
-			var breathe: float = sin(_t * 1.9 + _base_yaw) * 0.016
-			_sprite.position.y = lerp(_sprite.position.y, _sprite_base_y, delta * 10.0)
-			_sprite.scale.y = lerp(_sprite.scale.y, 1.0 + breathe, delta * 6.0)
-			_sprite.scale.x = lerp(_sprite.scale.x, 1.0 - breathe * 0.55, delta * 6.0)
-			_sprite.rotation.z = lerp(_sprite.rotation.z, 0.0, delta * 8.0)
+	# Natural idle breathing vs expressive 3D talking hand gestures & head nods
+	var amp: float = 1.0
+	var freq: float = 3.2
+	if gesture_style == "urgent":
+		amp = 1.3
+		freq = 4.6
+	elif gesture_style == "guarded":
+		amp = 0.85
+		freq = 2.6
+	elif gesture_style == "nervous":
+		amp = 1.25
+		freq = 5.1
 
-	# Keep sprite facing Tobi horizontally via subtle flip check when side-looking
-	if _sprite and _player:
-		var cam := get_viewport().get_camera_3d()
-		if cam:
-			var cam_right: Vector3 = cam.global_transform.basis.x
-			var to_player: Vector3 = _player.global_position - global_position
-			var dot_r: float = to_player.dot(cam_right)
-			if abs(dot_r) > 0.35:
-				_sprite.flip_h = (dot_r < 0.0)
+	if _left_pivot and _right_pivot:
+		if is_talking:
+			var lx: float = (-0.52 - sin(_t * freq) * 0.24) * amp
+			var lz: float = (0.14 + cos(_t * freq * 0.7) * 0.09) * amp
+			var rx: float = (-0.38 - cos(_t * freq * 0.9 + 0.8) * 0.26) * amp
+			var rz: float = (-0.12 - sin(_t * freq * 0.65) * 0.08) * amp
+			_left_pivot.rotation.x = lerp(_left_pivot.rotation.x, lx, delta * 6.0)
+			_left_pivot.rotation.z = lerp(_left_pivot.rotation.z, lz, delta * 6.0)
+			_right_pivot.rotation.x = lerp(_right_pivot.rotation.x, rx, delta * 6.0)
+			_right_pivot.rotation.z = lerp(_right_pivot.rotation.z, rz, delta * 6.0)
+		else:
+			var breathe: float = sin(_t * 1.7) * 0.025
+			_left_pivot.rotation.x = lerp(_left_pivot.rotation.x, breathe, delta * 4.0)
+			_left_pivot.rotation.z = lerp(_left_pivot.rotation.z, 0.02, delta * 4.0)
+			_right_pivot.rotation.x = lerp(_right_pivot.rotation.x, -breathe * 0.5, delta * 4.0)
+			_right_pivot.rotation.z = lerp(_right_pivot.rotation.z, -0.02, delta * 4.0)
+
+	if _head_pivot:
+		if is_talking:
+			var nod: float = sin(_t * freq * 0.8) * 0.075
+			var tilt: float = sin(_t * freq * 0.45 + 1.1) * 0.055
+			_head_pivot.rotation.x = lerp(_head_pivot.rotation.x, nod, delta * 6.0)
+			_head_pivot.rotation.z = lerp(_head_pivot.rotation.z, tilt, delta * 5.0)
+		else:
+			var idle_tilt: float = sin(_t * 0.9) * 0.025
+			_head_pivot.rotation.x = lerp(_head_pivot.rotation.x, 0.0, delta * 3.5)
+			_head_pivot.rotation.z = lerp(_head_pivot.rotation.z, idle_tilt, delta * 3.5)

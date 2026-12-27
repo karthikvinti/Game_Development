@@ -33,7 +33,6 @@ var _active_touches: Dictionary = {}
 var _prev_pinch_dist: float = 0.0
 var _inspector: Node3D = null
 var _tobi_model: Node3D = null
-var _tobi_sprite: Sprite3D = null
 var _tobi_label: Label3D = null
 var _spring_arm: SpringArm3D = null
 var _t: float = 0.0
@@ -123,44 +122,30 @@ func _on_settings_changed() -> void:
 	_apply_view_mode()
 
 func _spawn_tobi_character() -> void:
-	var tobi_tex: Texture2D = load("res://assets/art/sprites/tobi_full.png")
-	if tobi_tex == null:
+	var tobi_scene: PackedScene = load("res://assets/models/tobi.glb")
+	if tobi_scene == null:
 		return
-	_tobi_model = Node3D.new()
+	_tobi_model = tobi_scene.instantiate() as Node3D
 	_tobi_model.name = "TobiModel"
-	# Feet planted squarely on floor (y=0); Player origin sits at y=0.95
+	# Feet planted at floor (y=0); Player origin is y=0.95. Rotate PI so Tobi faces -Z (forward)
 	_tobi_model.position = Vector3(0.0, -0.95, 0.0)
+	_tobi_model.rotation.y = PI
 	add_child(_tobi_model)
 
-	_tobi_sprite = Sprite3D.new()
-	_tobi_sprite.name = "CartoonSprite"
-	_tobi_sprite.texture = tobi_tex
-	var target_h: float = 1.82
-	_tobi_sprite.pixel_size = target_h / float(max(1, tobi_tex.get_height()))
-	_tobi_sprite.centered = true
-	_tobi_sprite.offset = Vector2(0.0, float(tobi_tex.get_height()) * 0.5)
-	_tobi_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	_tobi_sprite.shaded = false
-	_tobi_sprite.transparent = true
-	_tobi_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	_tobi_model.add_child(_tobi_sprite)
-
-	# Grounded soft shadow disc right beneath Officer Tobi's boots
-	var sh_tex: Texture2D = load("res://assets/art/sprites/shadow_disc.png")
-	if sh_tex:
-		var sh := MeshInstance3D.new()
-		sh.name = "ContactShadow"
-		var qm := QuadMesh.new()
-		qm.size = Vector2(0.88, 0.62)
-		var sm := StandardMaterial3D.new()
-		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		sm.albedo_texture = sh_tex
-		qm.material = sm
-		sh.mesh = qm
-		sh.rotation.x = -PI * 0.5
-		sh.position = Vector3(0.0, 0.015, 0.0)
-		_tobi_model.add_child(sh)
+	# Build articulated shoulder & hip pivots for natural walking animation
+	_arm_l = _create_pivot(_tobi_model, "TobiArmL", Vector3(-0.24, 1.40, 0.0), TOBI_ARM_L)
+	_arm_r = _create_pivot(_tobi_model, "TobiArmR", Vector3(0.24, 1.40, 0.0), TOBI_ARM_R)
+	_leg_l = _create_pivot(_tobi_model, "TobiLegL", Vector3(-0.105, 0.85, 0.0), TOBI_LEG_L)
+	_leg_r = _create_pivot(_tobi_model, "TobiLegR", Vector3(0.105, 0.85, 0.0), TOBI_LEG_R)
+	var head_piv := _create_pivot(
+		_tobi_model, "TobiHeadPivot", Vector3(0.0, 1.50, 0.0),
+		["Tobi_Head", "Tobi_Ear_-1", "Tobi_Ear_1", "Tobi_Nose", "Tobi_EyeW_-1", "Tobi_EyeW_1",
+		 "Tobi_Iris_-1", "Tobi_Iris_1", "Tobi_Brow_-1", "Tobi_Brow_1", "Tobi_Lips",
+		 "Tobi_HairCap", "Tobi_HairFront"]
+	)
+	if head_piv:
+		head_piv.scale = Vector3(1.16, 1.16, 1.16)
+	ToonStyle.apply_to_character(_tobi_model)
 	# Overhead name label intentionally disabled for clean visual immersion
 
 func _create_pivot(model: Node3D, pivot_name: String, pos: Vector3, names: Array) -> Node3D:
@@ -352,26 +337,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _animate_tobi(delta: float, horiz_speed: float) -> void:
 	_t += delta
-	if _tobi_sprite == null:
+	if _arm_l == null or _leg_l == null:
 		return
 	if horiz_speed > 0.2:
-		walk_phase += delta * (7.5 + horiz_speed * 0.9)
-		var hop: float = abs(sin(walk_phase)) * 0.075
-		var waddle: float = sin(walk_phase) * 0.055
-		var stretch: float = abs(sin(walk_phase)) * 0.028
-		_tobi_sprite.position.y = lerp(_tobi_sprite.position.y, hop, delta * 14.0)
-		_tobi_sprite.rotation.z = lerp(_tobi_sprite.rotation.z, waddle, delta * 12.0)
-		_tobi_sprite.scale.y = lerp(_tobi_sprite.scale.y, 1.0 + stretch, delta * 12.0)
-		_tobi_sprite.scale.x = lerp(_tobi_sprite.scale.x, 1.0 - stretch * 0.55, delta * 12.0)
-		var local_v: Vector3 = transform.basis.inverse() * velocity
-		if abs(local_v.x) > 0.35:
-			_tobi_sprite.flip_h = (local_v.x < 0.0)
+		walk_phase += delta * 9.0
+		var leg_swing: float = sin(walk_phase) * 0.42
+		var arm_swing: float = -sin(walk_phase) * 0.34
+		_leg_l.rotation.x = lerp(_leg_l.rotation.x, leg_swing, delta * 10.0)
+		_leg_r.rotation.x = lerp(_leg_r.rotation.x, -leg_swing, delta * 10.0)
+		_arm_l.rotation.x = lerp(_arm_l.rotation.x, arm_swing, delta * 10.0)
+		_arm_r.rotation.x = lerp(_arm_r.rotation.x, -arm_swing, delta * 10.0)
 	else:
-		var breathe: float = sin(_t * 1.9) * 0.016
-		_tobi_sprite.position.y = lerp(_tobi_sprite.position.y, 0.0, delta * 10.0)
-		_tobi_sprite.rotation.z = lerp(_tobi_sprite.rotation.z, 0.0, delta * 8.0)
-		_tobi_sprite.scale.y = lerp(_tobi_sprite.scale.y, 1.0 + breathe, delta * 6.0)
-		_tobi_sprite.scale.x = lerp(_tobi_sprite.scale.x, 1.0 - breathe * 0.55, delta * 6.0)
+		var idle_sway: float = sin(_t * 1.7) * 0.025
+		_leg_l.rotation.x = lerp(_leg_l.rotation.x, 0.0, delta * 8.0)
+		_leg_r.rotation.x = lerp(_leg_r.rotation.x, 0.0, delta * 8.0)
+		_arm_l.rotation.x = lerp(_arm_l.rotation.x, idle_sway, delta * 6.0)
+		_arm_r.rotation.x = lerp(_arm_r.rotation.x, -idle_sway, delta * 6.0)
 
 func _physics_process(delta: float) -> void:
 	if is_transitioning:

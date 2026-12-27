@@ -11,6 +11,7 @@ func _ready() -> void:
 
 func interact() -> Dictionary:
 	var solved: bool = GameState.toggle_relay(relay_index)
+	GameState.play_relay_sfx(solved)
 	var state_str: String = "ON" if GameState.relay_states[relay_index] else "OFF"
 	var kw: int = GameState.get_boiler_kw()
 	var msg: String = "%s switched %s. Current auxiliary load: %d kW (Target: 55 kW)." % [relay_label, state_str, kw]

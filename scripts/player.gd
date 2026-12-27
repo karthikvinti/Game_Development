@@ -235,6 +235,8 @@ func _toggle_flashlight() -> void:
 	flashlight.visible = not flashlight.visible
 
 func _apply_room_rotation(dx: float, dy: float, sens: float) -> void:
+	if absf(dx) + absf(dy) > 3.5:
+		GameState.mark_tutorial("look")
 	var s: float = sens * GameState.look_sensitivity_scale
 	rotate_y(-dx * s)
 	var min_p: float = -0.85 if is_third_person else -1.35
@@ -261,6 +263,8 @@ func _is_ui_blocking() -> bool:
 	if hud.has_method("is_help_open") and hud.is_help_open():
 		return true
 	if hud.has_method("is_settings_open") and hud.is_settings_open():
+		return true
+	if hud.has_method("is_ending_open") and hud.is_ending_open():
 		return true
 	return false
 
@@ -482,6 +486,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = direction.z * move_speed * move_mag
 		bob_timer += delta * bob_speed
 		head.position.y = head_base_y + sin(bob_timer) * bob_amount
+		GameState.mark_tutorial("walk")
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, move_speed)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed)
@@ -495,6 +500,8 @@ func _physics_process(delta: float) -> void:
 func _update_prompt() -> void:
 	if hud.has_method("is_dialogue_active") and hud.is_dialogue_active():
 		hud.set_prompt("")
+		if hud.has_method("set_context_action"):
+			hud.set_context_action("NEXT", true)
 		return
 	if interact_ray.is_colliding():
 		var target := interact_ray.get_collider()
@@ -502,9 +509,16 @@ func _update_prompt() -> void:
 			var verb: String = "Inspect"
 			if "prompt_verb" in target and target.prompt_verb != "":
 				verb = target.prompt_verb
-			hud.set_prompt("[E / Enter / Click] %s: %s" % [verb, target.display_name])
+			if GameState.is_mobile():
+				hud.set_prompt("%s: %s" % [verb, target.display_name])
+			else:
+				hud.set_prompt("[E / Click] %s: %s" % [verb, target.display_name])
+			if hud.has_method("set_context_action"):
+				hud.set_context_action(verb.to_upper(), true)
 			return
 	hud.set_prompt("")
+	if hud.has_method("set_context_action"):
+		hud.set_context_action("INTERACT", false)
 
 func _interact_with(target: Object) -> void:
 	if target == null or not target.has_method("interact"):

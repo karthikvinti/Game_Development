@@ -16,9 +16,79 @@ var third_person_view: bool = true
 var relay_states: Array[bool] = [false, false, true]
 var boiler_power_balanced: bool = false
 
+# First-time interactive onboarding state
+var tutorial_walk_done: bool = false
+var tutorial_look_done: bool = false
+var tutorial_talk_done: bool = false
+var act1_ending_shown: bool = false
+
+# Per-room clue catalog (18 total) with spoiler-free hints for Notes
+const ROOM_CLUE_INFO := {
+	"LOBBY": [
+		{"id": "nadia_warning", "label": "Nadia Novak", "hint": "Talk to the caretaker behind the reception desk."},
+		{"id": "guest_ledger", "label": "Guest Ledger", "hint": "Check the open logbook on the reception counter."},
+		{"id": "lobby_clock", "label": "Frozen Clock (22:18)", "hint": "Look up at the wall clock behind the desk."},
+	],
+	"LOUNGE": [
+		{"id": "snow_report", "label": "Glaciology Survey Binder", "hint": "Inspect the binder on the center coffee table."},
+		{"id": "stove_ashes", "label": "Cast-Iron Woodstove", "hint": "Inspect the glowing woodstove near the east wall."},
+		{"id": "lind_satchel", "label": "Leather Sample Satchel", "hint": "Check the satchel on the floor near Dr. Lind."},
+		{"id": "lounge_intercom", "label": "Rotary PA Intercom", "hint": "Check the intercom box on the south-east wall."},
+		{"id": "cliff_view", "label": "Cliffside Storm Window", "hint": "Look out the frosted north-west panoramic window."},
+		{"id": "lind_alibi", "label": "Dr. Henrik Lind", "hint": "Question Dr. Lind standing near the woodstove."},
+		{"id": "camera_sd", "label": "Elena Morales", "hint": "Speak with Elena the photographer by the window."},
+	],
+	"BOILER": [
+		{"id": "boiler_clock", "label": "Boiler Utility Clock", "hint": "Look up at the stopped clock on the north wall."},
+		{"id": "hatch_grease", "label": "Lower Shaft Hatch", "hint": "Inspect the locked hatch (or balance relays to 55 kW)."},
+		{"id": "breaker_formula", "label": "Generator Load Plaque", "hint": "Inspect the diesel generator on the west side."},
+		{"id": "wire_cutters", "label": "Insulated Wire Cutters", "hint": "Check the workbench tools in the south-east corner."},
+		{"id": "pa_relay_note", "label": "Service Clipboard", "hint": "Read the clipboard next to the wire cutters."},
+		{"id": "soren_confession", "label": "Soren Takahashi", "hint": "Question the technician standing near the relays."},
+		{"id": "breaker_unlocked", "label": "55 kW Breaker Balance", "hint": "Flip East-wall relays A (20) + B (35) ON, C (15) OFF."},
+		{"id": "hatch_opened", "label": "Opened Shaft Hatch", "hint": "Open the Lower Shaft Hatch after it turns green."},
+	],
+}
+
+const SUSPECT_INFO := [
+	{
+		"key": "nadia",
+		"name": "Nadia Novak",
+		"role": "Hotel Caretaker · Grand Lobby",
+		"clue_id": "nadia_warning",
+		"alibi": "Says the power cut hit at 22:18 during the storm and warns someone tampered with the Lower Shaft.",
+	},
+	{
+		"key": "lind",
+		"name": "Dr. Henrik Lind",
+		"role": "Alpine Hydrologist · Lounge",
+		"clue_id": "lind_alibi",
+		"alibi": "Claims he stayed by the woodstove all night, though his satchel and Elena's photo suggest otherwise.",
+	},
+	{
+		"key": "elena",
+		"name": "Elena Morales",
+		"role": "Photographer · Lounge",
+		"clue_id": "camera_sd",
+		"alibi": "Spotted Dr. Lind passing a sealed steel case to a courier three nights before Maya vanished.",
+	},
+	{
+		"key": "soren",
+		"name": "Soren Takahashi",
+		"role": "Cable-Car Technician · Boiler Room",
+		"clue_id": "soren_confession",
+		"alibi": "Knows the generator circuit inside out; points toward the 55 kW mag-lock on the Lower Shaft Hatch.",
+	},
+]
+
+const TOTAL_CLUES: int = 18
+
 signal clue_added(clue_id: String, summary: String)
 signal boiler_relays_changed()
 signal settings_changed()
+signal tutorial_updated()
+
+var _sfx_player: AudioStreamPlayer = null
 
 func _ready() -> void:
 	if is_mobile():
@@ -26,6 +96,85 @@ func _ready() -> void:
 	else:
 		graphics_quality = "high"
 	apply_graphics_quality()
+	_sfx_player = AudioStreamPlayer.new()
+	_sfx_player.name = "UISfxPlayer"
+	_sfx_player.volume_db = -8.0
+	add_child(_sfx_player)
+
+func play_tone(freq_start: float, freq_end: float, duration: float = 0.22, vol: float = 0.35) -> void:
+	if _sfx_player == null:
+		return
+	var rate: int = 22050
+	var sample_count: int = int(rate * duration)
+	var gen := AudioStreamWAV.new()
+	gen.format = AudioStreamWAV.FORMAT_16_BITS
+	gen.mix_rate = rate
+	gen.stereo = false
+	var buf := PackedByteArray()
+	buf.resize(sample_count * 2)
+	var phase: float = 0.0
+	for i in range(sample_count):
+		var t: float = float(i) / float(sample_count)
+		var freq: float = lerp(freq_start, freq_end, t)
+		var env: float = sin(t * PI) * (1.0 - t * 0.35)
+		phase += TAU * freq / float(rate)
+		var s: float = (sin(phase) * 0.78 + sin(phase * 2.0) * 0.22) * env * vol
+		var v: int = clampi(int(s * 32767.0), -32768, 32767)
+		buf.encode_s16(i * 2, v)
+	gen.data = buf
+	_sfx_player.stream = gen
+	_sfx_player.play()
+
+func play_clue_sfx() -> void:
+	play_tone(523.25, 783.99, 0.28, 0.36)
+
+func play_relay_sfx(unlocked: bool = false) -> void:
+	if unlocked:
+		play_tone(392.0, 659.25, 0.42, 0.40)
+	else:
+		play_tone(210.0, 145.0, 0.09, 0.30)
+
+func mark_tutorial(step: String) -> void:
+	var changed := false
+	if step == "walk" and not tutorial_walk_done:
+		tutorial_walk_done = true
+		changed = true
+	elif step == "look" and not tutorial_look_done:
+		tutorial_look_done = true
+		changed = true
+	elif step == "talk" and not tutorial_talk_done:
+		tutorial_talk_done = true
+		changed = true
+	if changed:
+		emit_signal("tutorial_updated")
+
+func get_room_clue_progress(room_key: String) -> Vector2i:
+	var list: Array = ROOM_CLUE_INFO.get(room_key, [])
+	var found: int = 0
+	for item in list:
+		if clues_found.has(str(item["id"])):
+			found += 1
+	return Vector2i(found, list.size())
+
+func get_suspects_questioned() -> int:
+	var count: int = 0
+	for s in SUSPECT_INFO:
+		if clues_found.has(str(s["clue_id"])):
+			count += 1
+	return count
+
+func reset_game() -> void:
+	clues_found.clear()
+	visited_rooms.clear()
+	pending_spawn = ""
+	relay_states = [false, false, true]
+	boiler_power_balanced = false
+	tutorial_walk_done = false
+	tutorial_look_done = false
+	tutorial_talk_done = false
+	act1_ending_shown = false
+	emit_signal("boiler_relays_changed")
+	emit_signal("tutorial_updated")
 
 func is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS"

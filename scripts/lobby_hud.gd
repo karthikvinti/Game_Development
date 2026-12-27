@@ -27,12 +27,27 @@ var _pending_clue_summary: String = ""
 # Dynamic UI references
 var fade_rect: ColorRect
 var room_banner: Label
+var objective_panel: PanelContainer
 var objective_label: Label
+var room_progress_label: Label
+var tutorial_panel: PanelContainer
+var tutorial_label: Label
+var boiler_panel: PanelContainer
+var boiler_label: Label
 var toast_label: Label
+var notes_btn: Button
+var btn_talk: Button
 var notebook_panel: PanelContainer
+var notebook_scroll: ScrollContainer
 var notebook_list: Label
+var notebook_suspects_box: VBoxContainer
 var help_panel: PanelContainer
 var settings_panel: PanelContainer
+var ending_panel: PanelContainer
+var ending_summary: Label
+var ending_rank_label: Label
+var _trigger_ending_after_close: bool = false
+var _notebook_tab: String = "clues"
 var portrait_rect: TextureRect
 var _portraits: Dictionary = {}
 var _portrait_base_y: float = -334.0
@@ -42,6 +57,7 @@ var line_progress_label: Label
 var pad_anchor: Control
 var act_anchor: Control
 var virtual_joystick: Control
+var _signpost: Node3D = null
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -51,15 +67,50 @@ signal virtual_camera_pressed()
 func _ready() -> void:
 	prompt_label.text = ""
 	dialogue_panel.visible = false
-	controls_hint.text = "WASD/Arrows Walk · C / 1-6 Angles · V Rotate · E/Enter Talk · H Help"
-	controls_hint.offset_left = -560.0
+	if GameState.is_mobile():
+		controls_hint.visible = false
+		clue_label.visible = false
+	else:
+		controls_hint.text = "WASD/Arrows Walk · C / 1-6 Angles · V Rotate · E/Enter Talk · H Help"
+		controls_hint.offset_left = -560.0
+		clue_label.visible = false
 	_build_dynamic_ui()
+	_attach_world_signpost()
 	_update_clue_label()
 	_update_objective()
+	_update_tutorial()
+	_update_boiler_bar()
 	GameState.mark_visited(room_title)
 	GameState.optimize_scene_for_mobile(get_tree().current_scene)
+	GameState.tutorial_updated.connect(_update_tutorial)
+	GameState.boiler_relays_changed.connect(_update_boiler_bar)
+	GameState.clue_added.connect(func(_id: String, _sum: String) -> void:
+		_update_clue_label()
+		_update_objective()
+	)
 	_show_room_banner()
 	_fade_in()
+
+func _attach_world_signpost() -> void:
+	var sp_script: Script = load("res://scripts/world_signpost.gd")
+	var root := get_tree().current_scene
+	if sp_script and root:
+		_signpost = sp_script.new()
+		_signpost.name = "WorldSignpost"
+		root.call_deferred("add_child", _signpost)
+		_signpost.call_deferred("setup", room_title)
+
+func _make_pill_style(bg: Color, border: Color, radius: int = 12) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	return sb
 
 func _make_pad_button(label_text: String, pos: Vector2, btn_size: Vector2) -> Button:
 	var btn := Button.new()
@@ -72,104 +123,157 @@ func _make_pad_button(label_text: String, pos: Vector2, btn_size: Vector2) -> Bu
 	return btn
 
 func _build_dynamic_ui() -> void:
-	# Room title banner (top-center)
+	# Room title banner (top-center, fades smoothly out)
 	room_banner = Label.new()
 	room_banner.anchor_left = 0.5
 	room_banner.anchor_right = 0.5
-	room_banner.offset_left = -300.0
-	room_banner.offset_right = 300.0
-	room_banner.offset_top = 48.0
-	room_banner.offset_bottom = 112.0
+	room_banner.offset_left = -280.0
+	room_banner.offset_right = 280.0
+	room_banner.offset_top = 114.0
+	room_banner.offset_bottom = 174.0
 	room_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	room_banner.text = "%s\n%s" % [room_title.to_upper(), room_subtitle]
 	room_banner.add_theme_font_size_override("font_size", 20)
-	room_banner.modulate = Color(0.95, 0.9, 0.78, 0.0)
+	room_banner.modulate = Color(0.96, 0.90, 0.74, 0.0)
 	add_child(room_banner)
 
-	# Beginner-friendly live Objective Hint (top-left under clue count)
-	objective_label = Label.new()
-	objective_label.offset_left = 20.0
-	objective_label.offset_top = 44.0
-	objective_label.offset_right = 520.0
-	objective_label.offset_bottom = 70.0
-	objective_label.add_theme_font_size_override("font_size", 13)
-	objective_label.modulate = Color(0.84, 0.9, 0.96, 0.88)
-	add_child(objective_label)
+	# Clean Top-Center Objective Pill + Room Clue Progress
+	objective_panel = PanelContainer.new()
+	objective_panel.anchor_left = 0.5
+	objective_panel.anchor_right = 0.5
+	objective_panel.offset_left = -290.0
+	objective_panel.offset_right = 290.0
+	objective_panel.offset_top = 10.0
+	objective_panel.offset_bottom = 64.0
+	objective_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	objective_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.05, 0.07, 0.11, 0.78), Color(0.96, 0.80, 0.42, 0.55), 14))
+	var obj_v := VBoxContainer.new()
+	obj_v.add_theme_constant_override("separation", 1)
+	objective_panel.add_child(obj_v)
 
-	# Clue toast (top-left under objective)
+	objective_label = Label.new()
+	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective_label.add_theme_font_size_override("font_size", 14)
+	objective_label.modulate = Color(1.0, 0.95, 0.82, 0.98)
+	obj_v.add_child(objective_label)
+
+	room_progress_label = Label.new()
+	room_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	room_progress_label.add_theme_font_size_override("font_size", 11)
+	room_progress_label.modulate = Color(0.76, 0.84, 0.94, 0.88)
+	obj_v.add_child(room_progress_label)
+	add_child(objective_panel)
+
+	# Interactive 3-Step First-Time Onboarding Pill (auto-hides once complete!)
+	tutorial_panel = PanelContainer.new()
+	tutorial_panel.anchor_left = 0.5
+	tutorial_panel.anchor_right = 0.5
+	tutorial_panel.offset_left = -250.0
+	tutorial_panel.offset_right = 250.0
+	tutorial_panel.offset_top = 72.0
+	tutorial_panel.offset_bottom = 106.0
+	tutorial_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tutorial_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.11, 0.18, 0.28, 0.88), Color(0.45, 0.80, 1.0, 0.82), 16))
+	tutorial_label = Label.new()
+	tutorial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tutorial_label.add_theme_font_size_override("font_size", 13)
+	tutorial_label.modulate = Color(0.88, 0.96, 1.0, 1.0)
+	tutorial_panel.add_child(tutorial_label)
+	add_child(tutorial_panel)
+
+	# Live 55 kW Boiler Relay Power Bar (Boiler Room only)
+	boiler_panel = PanelContainer.new()
+	boiler_panel.anchor_left = 0.5
+	boiler_panel.anchor_right = 0.5
+	boiler_panel.offset_left = -245.0
+	boiler_panel.offset_right = 245.0
+	boiler_panel.offset_top = 70.0
+	boiler_panel.offset_bottom = 102.0
+	boiler_panel.visible = false
+	boiler_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boiler_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.08, 0.09, 0.12, 0.84), Color(1.0, 0.72, 0.28, 0.70), 12))
+	boiler_label = Label.new()
+	boiler_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boiler_label.add_theme_font_size_override("font_size", 13)
+	boiler_panel.add_child(boiler_label)
+	add_child(boiler_panel)
+
+	# Clue toast (top-left under Notes button)
 	toast_label = Label.new()
-	toast_label.offset_left = 20.0
-	toast_label.offset_top = 72.0
-	toast_label.offset_right = 540.0
-	toast_label.offset_bottom = 102.0
-	toast_label.add_theme_font_size_override("font_size", 14)
-	toast_label.modulate = Color(1.0, 0.82, 0.45, 0.0)
+	toast_label.offset_left = 16.0
+	toast_label.offset_top = 56.0
+	toast_label.offset_right = 440.0
+	toast_label.offset_bottom = 94.0
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_label.add_theme_font_size_override("font_size", 13)
+	toast_label.modulate = Color(1.0, 0.86, 0.44, 0.0)
 	add_child(toast_label)
 
-	# Compact top-left Notes button (for mobile / touch players without TAB key)
-	var notes_btn := Button.new()
-	notes_btn.offset_left = 128.0
+	# Clean Top-Left Notes Button showing live total progress
+	notes_btn = Button.new()
+	notes_btn.offset_left = 14.0
 	notes_btn.offset_top = 12.0
-	notes_btn.offset_right = 248.0
-	notes_btn.offset_bottom = 42.0
-	notes_btn.text = "Notes [TAB]"
+	notes_btn.offset_right = 152.0
+	notes_btn.offset_bottom = 48.0
+	notes_btn.text = "Notes (0/18)"
 	notes_btn.focus_mode = Control.FOCUS_NONE
-	notes_btn.modulate = Color(1.0, 0.88, 0.56, 0.92)
+	notes_btn.modulate = Color(1.0, 0.90, 0.58, 0.96)
 	notes_btn.pressed.connect(toggle_notebook)
 	add_child(notes_btn)
 
-	# Compact top-right buttons: [C] Cam, [V] Inspect, Settings, [H] Help
+	# Clean Top-Right Buttons (hide keyboard clutter on mobile!)
 	var settings_btn := Button.new()
 	settings_btn.anchor_left = 1.0
 	settings_btn.anchor_right = 1.0
-	settings_btn.offset_left = -486.0
-	settings_btn.offset_top = 48.0
-	settings_btn.offset_right = -392.0
-	settings_btn.offset_bottom = 78.0
+	settings_btn.offset_left = -188.0
+	settings_btn.offset_top = 12.0
+	settings_btn.offset_right = -96.0
+	settings_btn.offset_bottom = 46.0
 	settings_btn.text = "Settings"
 	settings_btn.focus_mode = Control.FOCUS_NONE
-	settings_btn.modulate = Color(0.92, 0.94, 0.98, 0.92)
+	settings_btn.modulate = Color(0.92, 0.94, 0.98, 0.94)
 	settings_btn.pressed.connect(toggle_settings)
 	add_child(settings_btn)
-
-	var cam_btn := Button.new()
-	cam_btn.anchor_left = 1.0
-	cam_btn.anchor_right = 1.0
-	cam_btn.offset_left = -384.0
-	cam_btn.offset_top = 48.0
-	cam_btn.offset_right = -264.0
-	cam_btn.offset_bottom = 78.0
-	cam_btn.text = "[C] Cam Angle"
-	cam_btn.focus_mode = Control.FOCUS_NONE
-	cam_btn.modulate = Color(0.84, 0.94, 1.0, 0.92)
-	cam_btn.pressed.connect(func() -> void: emit_signal("virtual_camera_pressed"))
-	add_child(cam_btn)
-
-	var inspect_btn := Button.new()
-	inspect_btn.anchor_left = 1.0
-	inspect_btn.anchor_right = 1.0
-	inspect_btn.offset_left = -256.0
-	inspect_btn.offset_top = 48.0
-	inspect_btn.offset_right = -120.0
-	inspect_btn.offset_bottom = 78.0
-	inspect_btn.text = "[V] 3D Inspect"
-	inspect_btn.focus_mode = Control.FOCUS_NONE
-	inspect_btn.modulate = Color(1.0, 0.9, 0.65, 0.92)
-	inspect_btn.pressed.connect(func() -> void: emit_signal("virtual_inspect_pressed"))
-	add_child(inspect_btn)
 
 	var help_btn := Button.new()
 	help_btn.anchor_left = 1.0
 	help_btn.anchor_right = 1.0
-	help_btn.offset_left = -112.0
-	help_btn.offset_top = 48.0
-	help_btn.offset_right = -20.0
-	help_btn.offset_bottom = 78.0
-	help_btn.text = "[H] Help"
+	help_btn.offset_left = -88.0
+	help_btn.offset_top = 12.0
+	help_btn.offset_right = -14.0
+	help_btn.offset_bottom = 46.0
+	help_btn.text = "Help"
 	help_btn.focus_mode = Control.FOCUS_NONE
-	help_btn.modulate = Color(1, 1, 1, 0.8)
+	help_btn.modulate = Color(0.92, 0.96, 1.0, 0.92)
 	help_btn.pressed.connect(toggle_help)
 	add_child(help_btn)
+
+	if not GameState.is_mobile():
+		var cam_btn := Button.new()
+		cam_btn.anchor_left = 1.0
+		cam_btn.anchor_right = 1.0
+		cam_btn.offset_left = -292.0
+		cam_btn.offset_top = 12.0
+		cam_btn.offset_right = -196.0
+		cam_btn.offset_bottom = 46.0
+		cam_btn.text = "[C] Cam"
+		cam_btn.focus_mode = Control.FOCUS_NONE
+		cam_btn.modulate = Color(0.84, 0.94, 1.0, 0.90)
+		cam_btn.pressed.connect(func() -> void: emit_signal("virtual_camera_pressed"))
+		add_child(cam_btn)
+
+		var inspect_btn := Button.new()
+		inspect_btn.anchor_left = 1.0
+		inspect_btn.anchor_right = 1.0
+		inspect_btn.offset_left = -390.0
+		inspect_btn.offset_top = 12.0
+		inspect_btn.offset_right = -300.0
+		inspect_btn.offset_bottom = 46.0
+		inspect_btn.text = "[V] 3D"
+		inspect_btn.focus_mode = Control.FOCUS_NONE
+		inspect_btn.modulate = Color(1.0, 0.9, 0.65, 0.90)
+		inspect_btn.pressed.connect(func() -> void: emit_signal("virtual_inspect_pressed"))
+		add_child(inspect_btn)
 
 	# Conversation footer row inside DialoguePanel
 	var vbox := $DialoguePanel/VBox as VBoxContainer
@@ -245,51 +349,94 @@ func _build_dynamic_ui() -> void:
 	act_anchor.offset_bottom = -14.0
 	add_child(act_anchor)
 
-	var btn_talk := _make_pad_button("E / Talk", Vector2(0, 0), Vector2(154, 52))
+	btn_talk = _make_pad_button("INTERACT", Vector2(0, 0), Vector2(156, 56))
 	btn_talk.add_theme_font_size_override("font_size", 16)
+	btn_talk.modulate = Color(1, 1, 1, 0.48)
 	btn_talk.pressed.connect(func() -> void: emit_signal("virtual_interact_pressed"))
 
-	var btn_torch := _make_pad_button("F / Torch", Vector2(0, 60), Vector2(154, 52))
-	btn_torch.add_theme_font_size_override("font_size", 16)
+	var btn_torch := _make_pad_button("Torch", Vector2(0, 64), Vector2(156, 48))
+	btn_torch.add_theme_font_size_override("font_size", 15)
 	btn_torch.pressed.connect(func() -> void: emit_signal("virtual_torch_pressed"))
 
 	act_anchor.add_child(btn_talk)
 	act_anchor.add_child(btn_torch)
 
-	# Case Notebook overlay
+	# Case Notebook overlay (Clues by Room + Suspects Tab!)
 	notebook_panel = PanelContainer.new()
 	notebook_panel.anchor_left = 0.5
 	notebook_panel.anchor_top = 0.5
 	notebook_panel.anchor_right = 0.5
 	notebook_panel.anchor_bottom = 0.5
-	notebook_panel.offset_left = -310.0
-	notebook_panel.offset_top = -200.0
-	notebook_panel.offset_right = 310.0
-	notebook_panel.offset_bottom = 200.0
+	notebook_panel.offset_left = -335.0
+	notebook_panel.offset_top = -225.0
+	notebook_panel.offset_right = 335.0
+	notebook_panel.offset_bottom = 225.0
 	notebook_panel.visible = false
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 22)
 	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	notebook_panel.add_child(margin)
 
 	var nb_vbox := VBoxContainer.new()
-	nb_vbox.add_theme_constant_override("separation", 12)
+	nb_vbox.add_theme_constant_override("separation", 10)
 	margin.add_child(nb_vbox)
 
+	var nb_top := HBoxContainer.new()
+	nb_top.add_theme_constant_override("separation", 10)
 	var header := Label.new()
-	header.text = "CASE NOTEBOOK — MAYA RAO  [TAB / ESC to Close]"
+	header.text = "CASE NOTEBOOK — MAYA RAO"
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_theme_font_size_override("font_size", 17)
 	header.modulate = Color(0.96, 0.82, 0.52, 1.0)
-	nb_vbox.add_child(header)
+	nb_top.add_child(header)
+
+	var tab_clues := Button.new()
+	tab_clues.text = "Clues"
+	tab_clues.focus_mode = Control.FOCUS_NONE
+	tab_clues.pressed.connect(func() -> void:
+		_notebook_tab = "clues"
+		_refresh_notebook()
+	)
+	nb_top.add_child(tab_clues)
+
+	var tab_suspects := Button.new()
+	tab_suspects.text = "Suspects"
+	tab_suspects.focus_mode = Control.FOCUS_NONE
+	tab_suspects.pressed.connect(func() -> void:
+		_notebook_tab = "suspects"
+		_refresh_notebook()
+	)
+	nb_top.add_child(tab_suspects)
+
+	var nb_close := Button.new()
+	nb_close.text = "Close"
+	nb_close.focus_mode = Control.FOCUS_NONE
+	nb_close.pressed.connect(toggle_notebook)
+	nb_top.add_child(nb_close)
+	nb_vbox.add_child(nb_top)
+
+	notebook_scroll = ScrollContainer.new()
+	notebook_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	notebook_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	nb_vbox.add_child(notebook_scroll)
+
+	var scroll_inner := VBoxContainer.new()
+	scroll_inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	notebook_scroll.add_child(scroll_inner)
 
 	notebook_list = Label.new()
 	notebook_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notebook_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	notebook_list.add_theme_font_size_override("font_size", 15)
-	nb_vbox.add_child(notebook_list)
+	notebook_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	notebook_list.add_theme_font_size_override("font_size", 14)
+	scroll_inner.add_child(notebook_list)
+
+	notebook_suspects_box = VBoxContainer.new()
+	notebook_suspects_box.add_theme_constant_override("separation", 10)
+	notebook_suspects_box.visible = false
+	scroll_inner.add_child(notebook_suspects_box)
 	add_child(notebook_panel)
 
 	# Quick In-Game Help / Controls Overlay ([H])
@@ -337,6 +484,9 @@ func _build_dynamic_ui() -> void:
 	# Quick In-Game Settings Overlay
 	_build_settings_panel()
 
+	# Act I Complete Ending Screen
+	_build_ending_panel()
+
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -367,23 +517,89 @@ func _update_objective() -> void:
 	var r := room_title.to_upper()
 	if r.find("LOBBY") != -1:
 		if not GameState.clues_found.has("nadia_warning"):
-			objective_label.text = "GOAL: Talk to Nadia Novak behind the reception desk [E]"
-		elif not GameState.clues_found.has("lobby_clock") or not GameState.clues_found.has("guest_ledger"):
-			objective_label.text = "GOAL: Inspect the Guest Ledger & Frozen Clock (22:18)"
+			objective_label.text = "Talk to Nadia Novak at the reception desk"
+		elif not GameState.clues_found.has("guest_ledger"):
+			objective_label.text = "Inspect the Guest Ledger on the desk"
+		elif not GameState.clues_found.has("lobby_clock"):
+			objective_label.text = "Look at the frozen lobby clock (22:18)"
+		elif not GameState.clues_found.has("snow_report"):
+			objective_label.text = "Enter Observation Lounge (West door)"
 		else:
-			objective_label.text = "GOAL: Explore Lounge (West door) or Boiler Room (North-East door)"
+			objective_label.text = "Enter Boiler Room (North-East door)"
 	elif r.find("LOUNGE") != -1:
 		if not GameState.clues_found.has("snow_report"):
-			objective_label.text = "GOAL: Inspect the survey binder on the coffee table & talk to Elena / Dr. Lind"
+			objective_label.text = "Inspect the Survey Binder on the coffee table"
+		elif not GameState.clues_found.has("camera_sd"):
+			objective_label.text = "Speak with Elena Morales by the window"
+		elif not GameState.clues_found.has("lind_alibi"):
+			objective_label.text = "Question Dr. Henrik Lind near the stove"
 		else:
-			objective_label.text = "GOAL: Return to Lobby & enter the Boiler Room (North-East door)"
+			objective_label.text = "Return to Lobby → enter Boiler Room"
 	elif r.find("BOILER") != -1:
-		if not GameState.boiler_power_balanced:
-			objective_label.text = "GOAL: Talk to Soren & flip East-wall relays to exactly 55 kW"
+		if not GameState.clues_found.has("soren_confession"):
+			objective_label.text = "Talk to Soren Takahashi near the relays"
+		elif not GameState.boiler_power_balanced:
+			objective_label.text = "Flip relays A+B ON & C OFF to reach 55 kW"
+		elif not GameState.clues_found.has("hatch_opened"):
+			objective_label.text = "Open the green Lower Shaft Hatch!"
 		else:
-			objective_label.text = "GOAL: Inspect the unlocked Lower Shaft Hatch (North-East wall)!"
+			objective_label.text = "Act I Complete! Find remaining clues or replay"
 	else:
 		objective_label.text = ""
+
+	if room_progress_label:
+		var p_lob: Vector2i = GameState.get_room_clue_progress("LOBBY")
+		var p_lng: Vector2i = GameState.get_room_clue_progress("LOUNGE")
+		var p_blr: Vector2i = GameState.get_room_clue_progress("BOILER")
+		room_progress_label.text = "Lobby %d/%d  ·  Lounge %d/%d  ·  Boiler %d/%d" % [
+			p_lob.x, p_lob.y, p_lng.x, p_lng.y, p_blr.x, p_blr.y
+		]
+
+func _update_tutorial() -> void:
+	if not tutorial_panel or not tutorial_label:
+		return
+	var r := room_title.to_upper()
+	if r.find("BOILER") != -1:
+		tutorial_panel.visible = false
+		return
+	if not GameState.tutorial_walk_done:
+		tutorial_panel.visible = true
+		tutorial_label.text = "Step 1/3 · Move using the joystick" if GameState.is_mobile() else "Step 1/3 · Move using WASD, Arrow keys, or joystick"
+	elif not GameState.tutorial_look_done:
+		tutorial_panel.visible = true
+		tutorial_label.text = "Step 2/3 · Drag anywhere on screen to look around"
+	elif not GameState.tutorial_talk_done:
+		tutorial_panel.visible = true
+		tutorial_label.text = "Step 3/3 · Tap glowing Nadia Novak (!) to talk"
+	else:
+		tutorial_panel.visible = false
+
+func _update_boiler_bar() -> void:
+	if not boiler_panel or not boiler_label:
+		return
+	if room_title.to_upper().find("BOILER") == -1:
+		boiler_panel.visible = false
+		return
+	boiler_panel.visible = true
+	var kw: int = GameState.get_boiler_kw()
+	var s_a := "ON" if GameState.relay_states[0] else "OFF"
+	var s_b := "ON" if GameState.relay_states[1] else "OFF"
+	var s_c := "ON" if GameState.relay_states[2] else "OFF"
+	if GameState.boiler_power_balanced:
+		boiler_label.text = "A:%s  B:%s  C:%s   →   55 / 55 kW — HATCH UNLOCKED!" % [s_a, s_b, s_c]
+		boiler_label.modulate = Color(0.42, 1.0, 0.58, 1.0)
+	else:
+		boiler_label.text = "A(20):%s  B(35):%s  C(15):%s   →   %d / 55 kW" % [s_a, s_b, s_c, kw]
+		boiler_label.modulate = Color(1.0, 0.88, 0.52, 1.0)
+
+func set_context_action(verb: String, active: bool) -> void:
+	if not btn_talk:
+		return
+	btn_talk.text = verb
+	if active:
+		btn_talk.modulate = Color(1.0, 0.88, 0.36, 0.98)
+	else:
+		btn_talk.modulate = Color(0.9, 0.92, 0.96, 0.42)
 
 func _fade_in() -> void:
 	var tw := create_tween()
@@ -500,14 +716,21 @@ func advance_dialogue() -> void:
 	_close_dialogue()
 
 func _commit_pending_clue() -> void:
-	if _pending_clue_id != "" and GameState.record_clue(_pending_clue_id, _pending_clue_summary):
-		_update_clue_label()
-		toast_label.text = "NEW CLUE: %s" % _pending_clue_summary
-		toast_label.modulate.a = 1.0
-		toast_timer = 4.5
+	if _pending_clue_id != "":
+		if _pending_clue_id == "nadia_warning":
+			GameState.mark_tutorial("talk")
+		if _pending_clue_id == "hatch_opened" and not GameState.act1_ending_shown:
+			_trigger_ending_after_close = true
+		if GameState.record_clue(_pending_clue_id, _pending_clue_summary):
+			GameState.play_clue_sfx()
+			_update_clue_label()
+			toast_label.text = "CLUE FOUND: %s" % _pending_clue_summary
+			toast_label.modulate.a = 1.0
+			toast_timer = 4.5
 	_pending_clue_id = ""
 	_pending_clue_summary = ""
 	_update_objective()
+	_update_tutorial()
 
 func _show_portrait_for_speaker(spk: String) -> void:
 	if not portrait_rect:
@@ -549,6 +772,103 @@ func _close_dialogue() -> void:
 	if _active_npc and _active_npc.has_method("stop_talking"):
 		_active_npc.stop_talking()
 	_active_npc = null
+	if _trigger_ending_after_close:
+		_trigger_ending_after_close = false
+		_show_ending_screen()
+
+func _build_ending_panel() -> void:
+	ending_panel = PanelContainer.new()
+	ending_panel.anchor_left = 0.5
+	ending_panel.anchor_top = 0.5
+	ending_panel.anchor_right = 0.5
+	ending_panel.anchor_bottom = 0.5
+	ending_panel.offset_left = -310.0
+	ending_panel.offset_top = -205.0
+	ending_panel.offset_right = 310.0
+	ending_panel.offset_bottom = 205.0
+	ending_panel.visible = false
+
+	var em := MarginContainer.new()
+	em.add_theme_constant_override("margin_left", 28)
+	em.add_theme_constant_override("margin_right", 28)
+	em.add_theme_constant_override("margin_top", 22)
+	em.add_theme_constant_override("margin_bottom", 20)
+	ending_panel.add_child(em)
+
+	var ev := VBoxContainer.new()
+	ev.add_theme_constant_override("separation", 12)
+	em.add_child(ev)
+
+	var etitle := Label.new()
+	etitle.text = "ACT I COMPLETE — THE SHAFT UNLOCKED"
+	etitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etitle.add_theme_font_size_override("font_size", 20)
+	etitle.modulate = Color(0.98, 0.84, 0.44, 1.0)
+	ev.add_child(etitle)
+
+	ending_rank_label = Label.new()
+	ending_rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ending_rank_label.add_theme_font_size_override("font_size", 17)
+	ending_rank_label.modulate = Color(0.45, 0.96, 0.64, 1.0)
+	ev.add_child(ending_rank_label)
+
+	ending_summary = Label.new()
+	ending_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ending_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ending_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ending_summary.add_theme_font_size_override("font_size", 15)
+	ev.add_child(ending_summary)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+
+	var keep_btn := Button.new()
+	keep_btn.text = "Keep Exploring"
+	keep_btn.custom_minimum_size = Vector2(160, 42)
+	keep_btn.focus_mode = Control.FOCUS_NONE
+	keep_btn.pressed.connect(func() -> void: ending_panel.visible = false)
+	row.add_child(keep_btn)
+
+	var replay_btn := Button.new()
+	replay_btn.text = "Play Again"
+	replay_btn.custom_minimum_size = Vector2(160, 42)
+	replay_btn.focus_mode = Control.FOCUS_NONE
+	replay_btn.pressed.connect(func() -> void:
+		GameState.reset_game()
+		transition_to_scene("res://scenes/intro.tscn")
+	)
+	row.add_child(replay_btn)
+	ev.add_child(row)
+	add_child(ending_panel)
+
+func _show_ending_screen() -> void:
+	if not ending_panel:
+		return
+	GameState.act1_ending_shown = true
+	GameState.play_relay_sfx(true)
+	var total: int = GameState.get_clue_count()
+	var sq: int = GameState.get_suspects_questioned()
+	var p_lob: Vector2i = GameState.get_room_clue_progress("LOBBY")
+	var p_lng: Vector2i = GameState.get_room_clue_progress("LOUNGE")
+	var p_blr: Vector2i = GameState.get_room_clue_progress("BOILER")
+	var rank: String = "FIELD ROOKIE"
+	if total >= 16:
+		rank = "RANK: LEAD DETECTIVE"
+	elif total >= 10:
+		rank = "RANK: SHARP INVESTIGATOR"
+	else:
+		rank = "RANK: FIELD ROOKIE"
+	ending_rank_label.text = rank
+	ending_summary.text = "Officer Tobi breached the sealed monitoring shaft beneath Kestrel Ridge Station.\n\nClues Found: %d / %d   ·   Suspects Questioned: %d / 4\n\nGrand Lobby: %d / %d   ·   Lounge: %d / %d   ·   Boiler Room: %d / %d\n\nAct II (Lower Shaft & Radio Archive) coming next!" % [
+		total, GameState.TOTAL_CLUES, sq,
+		p_lob.x, p_lob.y, p_lng.x, p_lng.y, p_blr.x, p_blr.y
+	]
+	ending_panel.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func is_ending_open() -> bool:
+	return ending_panel != null and ending_panel.visible
 
 func _build_settings_panel() -> void:
 	settings_panel = PanelContainer.new()
@@ -733,15 +1053,56 @@ func toggle_help() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _refresh_notebook() -> void:
-	if GameState.clues_found.is_empty():
-		notebook_list.text = "No clues recorded yet.\nExplore Kestrel Ridge Station and press [E] (or click) to inspect objects and speak with guests."
+	if _notebook_tab == "suspects":
+		notebook_list.visible = false
+		notebook_suspects_box.visible = true
+		for ch in notebook_suspects_box.get_children():
+			ch.queue_free()
+		for s in GameState.SUSPECT_INFO:
+			var card := HBoxContainer.new()
+			card.add_theme_constant_override("separation", 12)
+			var img := TextureRect.new()
+			img.texture = _portraits.get(str(s["key"]), null)
+			img.custom_minimum_size = Vector2(68, 68)
+			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			card.add_child(img)
+			var txt := Label.new()
+			txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			txt.add_theme_font_size_override("font_size", 13)
+			var talked: bool = GameState.clues_found.has(str(s["clue_id"]))
+			var status: String = "[✓ QUESTIONED]" if talked else "[! NOT QUESTIONED YET]"
+			var desc: String = str(s["alibi"]) if talked else "Find and speak with them to learn their alibi."
+			txt.text = "%s  %s\n%s\n%s" % [str(s["name"]).to_upper(), status, str(s["role"]), desc]
+			card.add_child(txt)
+			notebook_suspects_box.add_child(card)
 		return
-	var lines: PackedStringArray = []
-	var idx := 1
-	for cid in GameState.clues_found.keys():
-		lines.append("%d. %s" % [idx, GameState.clues_found[cid]])
-		idx += 1
-	notebook_list.text = "\n\n".join(lines)
+
+	notebook_list.visible = true
+	notebook_suspects_box.visible = false
+	var sections := [
+		["LOBBY", "GRAND LOBBY"],
+		["LOUNGE", "OBSERVATION LOUNGE"],
+		["BOILER", "BOILER ROOM"],
+	]
+	var out: PackedStringArray = []
+	for sec in sections:
+		var key: String = str(sec[0])
+		var title: String = str(sec[1])
+		var prog: Vector2i = GameState.get_room_clue_progress(key)
+		out.append("── %s (%d/%d) ──" % [title, prog.x, prog.y])
+		for item in GameState.ROOM_CLUE_INFO.get(key, []):
+			var cid: String = str(item["id"])
+			if GameState.clues_found.has(cid):
+				out.append("  [✓] %s" % str(GameState.clues_found[cid]))
+			else:
+				out.append("  [ ] %s — Hint: %s" % [str(item["label"]), str(item["hint"])])
+		out.append("")
+	notebook_list.text = "\n".join(out)
 
 func _update_clue_label() -> void:
-	clue_label.text = "CLUES: %d" % GameState.get_clue_count()
+	if clue_label:
+		clue_label.text = "CLUES: %d / %d" % [GameState.get_clue_count(), GameState.TOTAL_CLUES]
+	if notes_btn:
+		notes_btn.text = "Notes (%d/%d)" % [GameState.get_clue_count(), GameState.TOTAL_CLUES]

@@ -17,6 +17,7 @@ func interact() -> Dictionary:
 	var clue_id: String = ""
 	var clue_sum: String = ""
 	if solved:
+		GameState.record_clue("hatch_grease", "Hidden Lower Shaft Hatch is locked at 55 kW load; fresh grease marks the wheel.")
 		msg = "55 kW — EXACT LOAD! The steel conduits roar to life and the status lamp above the Lower Shaft Hatch flips from red to green."
 		clue_id = "breaker_unlocked"
 		clue_sum = "Balanced boiler relays to 55 kW, powering open the Lower Shaft Hatch."

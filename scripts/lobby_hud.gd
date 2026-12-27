@@ -33,6 +33,10 @@ var notebook_panel: PanelContainer
 var notebook_list: Label
 var help_panel: PanelContainer
 var settings_panel: PanelContainer
+var portrait_rect: TextureRect
+var _portraits: Dictionary = {}
+var _portrait_base_y: float = -334.0
+var _portrait_tween: Tween = null
 var next_btn: Button
 var line_progress_label: Label
 var pad_anchor: Control
@@ -190,6 +194,29 @@ func _build_dynamic_ui() -> void:
 	dialogue_panel.offset_bottom = -16.0
 	prompt_label.offset_top = -164.0
 	prompt_label.offset_bottom = -134.0
+
+	# Expressive 2D Cartoon Character Portrait beside DialoguePanel
+	_portraits = {
+		"tobi": load("res://assets/art/portraits/tobi.png"),
+		"nadia": load("res://assets/art/portraits/nadia.png"),
+		"lind": load("res://assets/art/portraits/lind.png"),
+		"elena": load("res://assets/art/portraits/elena.png"),
+		"soren": load("res://assets/art/portraits/soren.png"),
+	}
+	portrait_rect = TextureRect.new()
+	portrait_rect.anchor_left = 0.5
+	portrait_rect.anchor_right = 0.5
+	portrait_rect.anchor_top = 1.0
+	portrait_rect.anchor_bottom = 1.0
+	portrait_rect.offset_left = -376.0
+	portrait_rect.offset_right = -156.0
+	portrait_rect.offset_top = _portrait_base_y
+	portrait_rect.offset_bottom = _portrait_base_y + 218.0
+	portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_rect.visible = false
+	add_child(portrait_rect)
 
 	# Smooth 360° Free Fire / BGMI-style Round Virtual Joystick (bottom-left)
 	pad_anchor = Control.new()
@@ -413,7 +440,9 @@ func show_dialogue(data: Dictionary) -> void:
 		_active_npc.stop_talking()
 
 	_active_npc = data.get("npc", null)
-	speaker_label.text = str(data.get("speaker", "Tobi (Officer)")).to_upper()
+	var spk: String = str(data.get("speaker", "Tobi (Officer)"))
+	speaker_label.text = spk.to_upper()
+	_show_portrait_for_speaker(spk)
 
 	_active_lines.clear()
 	var incoming = data.get("lines", null)
@@ -480,8 +509,41 @@ func _commit_pending_clue() -> void:
 	_pending_clue_summary = ""
 	_update_objective()
 
+func _show_portrait_for_speaker(spk: String) -> void:
+	if not portrait_rect:
+		return
+	var low := spk.to_lower()
+	var key := ""
+	if low.find("nadia") != -1:
+		key = "nadia"
+	elif low.find("lind") != -1 or low.find("henrik") != -1:
+		key = "lind"
+	elif low.find("elena") != -1:
+		key = "elena"
+	elif low.find("soren") != -1:
+		key = "soren"
+	elif low.find("tobi") != -1 or low.find("breaker") != -1:
+		key = "tobi"
+	var tex: Texture2D = _portraits.get(key, null)
+	if tex == null:
+		portrait_rect.visible = false
+		return
+	portrait_rect.texture = tex
+	portrait_rect.visible = true
+	if _portrait_tween and _portrait_tween.is_valid():
+		_portrait_tween.kill()
+	portrait_rect.modulate.a = 0.0
+	portrait_rect.offset_top = _portrait_base_y + 22.0
+	portrait_rect.offset_bottom = _portrait_base_y + 240.0
+	_portrait_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_portrait_tween.tween_property(portrait_rect, "modulate:a", 1.0, 0.22)
+	_portrait_tween.tween_property(portrait_rect, "offset_top", _portrait_base_y, 0.26)
+	_portrait_tween.tween_property(portrait_rect, "offset_bottom", _portrait_base_y + 218.0, 0.26)
+
 func _close_dialogue() -> void:
 	dialogue_panel.visible = false
+	if portrait_rect:
+		portrait_rect.visible = false
 	_is_typing = false
 	auto_close_timer = 0.0
 	if _active_npc and _active_npc.has_method("stop_talking"):

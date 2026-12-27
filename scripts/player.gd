@@ -137,6 +137,15 @@ func _spawn_tobi_character() -> void:
 	_arm_r = _create_pivot(_tobi_model, "TobiArmR", Vector3(0.24, 1.40, 0.0), TOBI_ARM_R)
 	_leg_l = _create_pivot(_tobi_model, "TobiLegL", Vector3(-0.105, 0.85, 0.0), TOBI_LEG_L)
 	_leg_r = _create_pivot(_tobi_model, "TobiLegR", Vector3(0.105, 0.85, 0.0), TOBI_LEG_R)
+	var head_piv := _create_pivot(
+		_tobi_model, "TobiHeadPivot", Vector3(0.0, 1.50, 0.0),
+		["Tobi_Head", "Tobi_Ear_-1", "Tobi_Ear_1", "Tobi_Nose", "Tobi_EyeW_-1", "Tobi_EyeW_1",
+		 "Tobi_Iris_-1", "Tobi_Iris_1", "Tobi_Brow_-1", "Tobi_Brow_1", "Tobi_Lips",
+		 "Tobi_HairCap", "Tobi_HairFront"]
+	)
+	if head_piv:
+		head_piv.scale = Vector3(1.16, 1.16, 1.16)
+	ToonStyle.apply_to_character(_tobi_model)
 	# Overhead name label intentionally disabled for clean visual immersion
 
 func _create_pivot(model: Node3D, pivot_name: String, pos: Vector3, names: Array) -> Node3D:

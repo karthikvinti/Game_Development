@@ -29,6 +29,11 @@ func _ready() -> void:
 	_base_yaw = rotation.y
 	_player = get_node_or_null("../../Player") as Node3D
 	_setup_limb_pivots()
+	var model := get_node_or_null("Model")
+	if model:
+		ToonStyle.apply_to_character(model)
+	if _head_pivot:
+		_head_pivot.scale = Vector3(1.16, 1.16, 1.16)
 	_add_nameplate()
 
 func _add_nameplate() -> void:

@@ -342,11 +342,14 @@ def build_character(cfg, do_render=False):
         else:
             macro[k] = v
 
+    # CRITICAL: feet_on_ground=False keeps mesh vertices aligned with MPFB2's builtin rig bones!
+    # (MPFB2 20261010 shifts mesh up +0.85m without shifting rig when feet_on_ground=True.)
+    # We shift rig.location.z to Z=0 at the end via ground_rig_and_meshes so bones + meshes move together!
     basemesh = HumanService.create_human(
         mask_helpers=True,
         detailed_helpers=False,
         extra_vertex_groups=True,
-        feet_on_ground=True,
+        feet_on_ground=False,
         scale=0.1,
         macro_detail_dict=macro,
     )

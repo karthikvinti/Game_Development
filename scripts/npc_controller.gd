@@ -20,13 +20,21 @@ var _b_ua_l: int = -1
 var _b_ua_r: int = -1
 var _b_la_l: int = -1
 var _b_la_r: int = -1
+var _b_hd_l: int = -1
+var _b_hd_r: int = -1
+var _b_th_l: int = -1
+var _b_th_r: int = -1
 var _b_head: int = -1
 var _b_neck: int = -1
 var _b_sp_2: int = -1
-var _s_ua_l := Vector3.ZERO
-var _s_ua_r := Vector3.ZERO
-var _s_la_l := Vector3.ZERO
-var _s_la_r := Vector3.ZERO
+var _pb_clav_l := Basis.IDENTITY
+var _pb_clav_r := Basis.IDENTITY
+var _pb_pelvis := Basis.IDENTITY
+var _talk_blend: float = 0.0
+var _d_ua_l := Vector3(0.13, -0.99, 0.04)
+var _d_ua_r := Vector3(-0.13, -0.99, 0.04)
+var _d_la_l := Vector3(0.04, -0.97, 0.22)
+var _d_la_r := Vector3(-0.04, -0.97, 0.22)
 var _s_head := Vector3.ZERO
 
 const ARM_LEFT_TOKENS := ["_Arm_-1", "_Cuff_-1", "_Hand_-1", "_Thumb_-1", "_ArmRefl_-1"]
@@ -51,13 +59,16 @@ func _ready() -> void:
 			_b_ua_r = _skel.find_bone("upperarm_r")
 			_b_la_l = _skel.find_bone("lowerarm_l")
 			_b_la_r = _skel.find_bone("lowerarm_r")
+			_b_hd_l = _skel.find_bone("hand_l")
+			_b_hd_r = _skel.find_bone("hand_r")
+			_b_th_l = _skel.find_bone("thigh_l")
+			_b_th_r = _skel.find_bone("thigh_r")
 			_b_head = _skel.find_bone("head")
 			_b_neck = _skel.find_bone("neck_01")
 			_b_sp_2 = _skel.find_bone("spine_02")
-			_s_ua_l = Vector3(0.0, 0.0, -0.66)
-			_s_ua_r = Vector3(0.0, 0.0, 0.66)
-			_s_la_l = Vector3(-0.20, 0.0, 0.0)
-			_s_la_r = Vector3(-0.20, 0.0, 0.0)
+			_pb_clav_l = ToonStyle.bone_parent_rest_basis(_skel, _b_ua_l)
+			_pb_clav_r = ToonStyle.bone_parent_rest_basis(_skel, _b_ua_r)
+			_pb_pelvis = ToonStyle.bone_parent_rest_basis(_skel, _b_th_l)
 			_apply_npc_skeleton_pose(0.0)
 		else:
 			_setup_limb_pivots()
@@ -69,13 +80,18 @@ func _ready() -> void:
 func _apply_npc_skeleton_pose(breathe: float) -> void:
 	if _skel == null:
 		return
-	ToonStyle.apply_skel_euler(_skel, _b_ua_l, _s_ua_l)
-	ToonStyle.apply_skel_euler(_skel, _b_ua_r, _s_ua_r)
-	ToonStyle.apply_skel_euler(_skel, _b_la_l, _s_la_l)
-	ToonStyle.apply_skel_euler(_skel, _b_la_r, _s_la_r)
-	ToonStyle.apply_skel_euler(_skel, _b_neck, _s_head * 0.45)
+	var ua_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_l, _d_ua_l, _pb_clav_l)
+	var ua_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_r, _d_ua_r, _pb_clav_r)
+	var la_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_l, _d_la_l, ua_lb)
+	var la_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_r, _d_la_r, ua_rb)
+	ToonStyle.aim_bone_dir(_skel, _b_hd_l, _d_la_l + Vector3(-0.04, 0.06 * _talk_blend, 0.04), la_lb)
+	ToonStyle.aim_bone_dir(_skel, _b_hd_r, _d_la_r + Vector3(0.04, 0.06 * _talk_blend, 0.04), la_rb)
+	# Relaxed standing hip posture (feet shoulder-width, grounded straight)
+	ToonStyle.aim_bone_dir(_skel, _b_th_l, Vector3(0.035, -0.999, 0.0), _pb_pelvis)
+	ToonStyle.aim_bone_dir(_skel, _b_th_r, Vector3(-0.035, -0.999, 0.0), _pb_pelvis)
+	ToonStyle.apply_skel_euler(_skel, _b_neck, _s_head * 0.42)
 	ToonStyle.apply_skel_euler(_skel, _b_head, _s_head)
-	ToonStyle.apply_skel_euler(_skel, _b_sp_2, Vector3(breathe * 0.4, 0.0, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_sp_2, Vector3(breathe * 0.4 + _talk_blend * 0.035, sin(_t * 0.7) * 0.03, 0.0))
 
 func _add_contact_shadow() -> void:
 	var sh_tex: Texture2D = load("res://assets/art/sprites/shadow_disc.png")
@@ -236,27 +252,31 @@ func _process(delta: float) -> void:
 
 	if _skel:
 		var breathe: float = sin(_t * 1.7) * 0.03
+		_talk_blend = lerp(_talk_blend, 1.0 if is_talking else 0.0, clamp(delta * 5.0, 0.0, 1.0))
 		if is_talking:
-			var t_ua_l := Vector3((-0.46 - sin(_t * freq) * 0.22) * amp, 0.0, -0.58 - cos(_t * freq * 0.7) * 0.08)
-			var t_ua_r := Vector3((-0.36 - cos(_t * freq * 0.9 + 0.8) * 0.24) * amp, 0.0, 0.58 + sin(_t * freq * 0.65) * 0.08)
-			var t_la_l := Vector3((-0.62 - cos(_t * freq * 1.1) * 0.24) * amp, 0.0, 0.0)
-			var t_la_r := Vector3((-0.52 - sin(_t * freq * 0.85 + 0.6) * 0.24) * amp, 0.0, 0.0)
-			var t_head := Vector3(sin(_t * freq * 0.8) * 0.085, 0.0, sin(_t * freq * 0.45 + 1.1) * 0.06)
-			_s_ua_l = _s_ua_l.lerp(t_ua_l, delta * 6.0)
-			_s_ua_r = _s_ua_r.lerp(t_ua_r, delta * 6.0)
-			_s_la_l = _s_la_l.lerp(t_la_l, delta * 6.0)
-			_s_la_r = _s_la_r.lerp(t_la_r, delta * 6.0)
-			_s_head = _s_head.lerp(t_head, delta * 6.0)
+			var g_l: float = sin(_t * freq) * amp
+			var g_r: float = cos(_t * freq * 0.85 + 0.9) * amp
+			# Keep elbows tucked comfortably close to ribs; lift forearms smoothly in front of chest!
+			var t_ua_l := Vector3(0.15, -0.94, 0.24 + g_l * 0.08)
+			var t_ua_r := Vector3(-0.15, -0.95, 0.16 + g_r * 0.07)
+			var t_la_l := Vector3(-0.10, -0.10 + g_l * 0.24, 0.94)
+			var t_la_r := Vector3(0.10, -0.34 + g_r * 0.20, 0.90)
+			var t_head := Vector3(sin(_t * freq * 0.78) * 0.075, sin(_t * freq * 0.35) * 0.05, sin(_t * freq * 0.45 + 1.1) * 0.045)
+			_d_ua_l = _d_ua_l.lerp(t_ua_l, delta * 5.5)
+			_d_ua_r = _d_ua_r.lerp(t_ua_r, delta * 5.5)
+			_d_la_l = _d_la_l.lerp(t_la_l, delta * 5.5)
+			_d_la_r = _d_la_r.lerp(t_la_r, delta * 5.5)
+			_s_head = _s_head.lerp(t_head, delta * 5.5)
 		else:
-			var i_ua_l := Vector3(breathe, 0.0, -0.66 - breathe * 0.4)
-			var i_ua_r := Vector3(-breathe * 0.5, 0.0, 0.66 + breathe * 0.4)
-			var i_la_l := Vector3(-0.20, 0.0, 0.0)
-			var i_la_r := Vector3(-0.18, 0.0, 0.0)
-			var i_head := Vector3(0.0, 0.0, sin(_t * 0.9) * 0.025)
-			_s_ua_l = _s_ua_l.lerp(i_ua_l, delta * 4.0)
-			_s_ua_r = _s_ua_r.lerp(i_ua_r, delta * 4.0)
-			_s_la_l = _s_la_l.lerp(i_la_l, delta * 4.0)
-			_s_la_r = _s_la_r.lerp(i_la_r, delta * 4.0)
+			var i_ua_l := Vector3(0.13 + breathe * 0.15, -0.99, 0.04)
+			var i_ua_r := Vector3(-0.13 - breathe * 0.15, -0.99, 0.04)
+			var i_la_l := Vector3(0.04, -0.97, 0.22)
+			var i_la_r := Vector3(-0.04, -0.97, 0.22)
+			var i_head := Vector3(sin(_t * 0.85) * 0.015, sin(_t * 0.45) * 0.03, sin(_t * 0.9) * 0.02)
+			_d_ua_l = _d_ua_l.lerp(i_ua_l, delta * 4.0)
+			_d_ua_r = _d_ua_r.lerp(i_ua_r, delta * 4.0)
+			_d_la_l = _d_la_l.lerp(i_la_l, delta * 4.0)
+			_d_la_r = _d_la_r.lerp(i_la_r, delta * 4.0)
 			_s_head = _s_head.lerp(i_head, delta * 3.5)
 		_apply_npc_skeleton_pose(breathe)
 		return

@@ -56,6 +56,33 @@ static func apply_skel_euler(skel: Skeleton3D, idx: int, skel_euler: Vector3) ->
 	var target_local: Basis = (parent_rest_global.inverse() * delta_skel * parent_rest_global * rest_local).orthonormalized()
 	skel.set_bone_pose_rotation(idx, target_local.get_rotation_quaternion())
 
+static func bone_parent_rest_basis(skel: Skeleton3D, idx: int) -> Basis:
+	if skel == null or idx < 0:
+		return Basis.IDENTITY
+	var pidx: int = skel.get_bone_parent(idx)
+	if pidx < 0:
+		return Basis.IDENTITY
+	return skel.get_bone_global_rest(pidx).basis.orthonormalized()
+
+static func aim_bone_dir(
+	skel: Skeleton3D,
+	idx: int,
+	target_dir_skel: Vector3,
+	parent_global_basis: Basis
+) -> Basis:
+	if skel == null or idx < 0:
+		return parent_global_basis
+	var rest_local: Basis = skel.get_bone_rest(idx).basis.orthonormalized()
+	var p_basis: Basis = parent_global_basis.orthonormalized()
+	var cur_global: Basis = (p_basis * rest_local).orthonormalized()
+	var cur_dir: Vector3 = cur_global.y.normalized()
+	var tgt_dir: Vector3 = target_dir_skel.normalized()
+	var q_align := Quaternion(cur_dir, tgt_dir)
+	var target_global: Basis = (Basis(q_align) * cur_global).orthonormalized()
+	var target_local: Basis = (p_basis.inverse() * target_global).orthonormalized()
+	skel.set_bone_pose_rotation(idx, target_local.get_rotation_quaternion())
+	return target_global
+
 static func _stylize_mesh(mi: MeshInstance3D, nm: String) -> void:
 	var mesh: Mesh = mi.mesh
 	if mesh == null:

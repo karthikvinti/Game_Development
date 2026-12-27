@@ -47,18 +47,20 @@ var _b_ua_l: int = -1
 var _b_ua_r: int = -1
 var _b_la_l: int = -1
 var _b_la_r: int = -1
+var _b_hd_l: int = -1
+var _b_hd_r: int = -1
 var _b_th_l: int = -1
 var _b_th_r: int = -1
 var _b_cf_l: int = -1
 var _b_cf_r: int = -1
+var _b_ft_l: int = -1
+var _b_ft_r: int = -1
 var _b_sp_1: int = -1
-var _anim_blend: float = 0.0
-var _cur_leg_l: float = 0.0
-var _cur_leg_r: float = 0.0
-var _cur_arm_l: float = 0.0
-var _cur_arm_r: float = 0.0
-var _cur_calf_l: float = 0.0
-var _cur_calf_r: float = 0.0
+var _b_head: int = -1
+var _walk_blend: float = 0.0
+var _pb_clav_l := Basis.IDENTITY
+var _pb_clav_r := Basis.IDENTITY
+var _pb_pelvis := Basis.IDENTITY
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -158,13 +160,21 @@ func _spawn_tobi_character() -> void:
 		_b_ua_r = _skel.find_bone("upperarm_r")
 		_b_la_l = _skel.find_bone("lowerarm_l")
 		_b_la_r = _skel.find_bone("lowerarm_r")
+		_b_hd_l = _skel.find_bone("hand_l")
+		_b_hd_r = _skel.find_bone("hand_r")
 		_b_th_l = _skel.find_bone("thigh_l")
 		_b_th_r = _skel.find_bone("thigh_r")
 		_b_cf_l = _skel.find_bone("calf_l")
 		_b_cf_r = _skel.find_bone("calf_r")
+		_b_ft_l = _skel.find_bone("foot_l")
+		_b_ft_r = _skel.find_bone("foot_r")
 		_b_sp_1 = _skel.find_bone("spine_02")
-		# Drop arms cleanly from A-pose on frame 0
-		_apply_tobi_skeleton_pose(0.0)
+		_b_head = _skel.find_bone("head")
+		_pb_clav_l = ToonStyle.bone_parent_rest_basis(_skel, _b_ua_l)
+		_pb_clav_r = ToonStyle.bone_parent_rest_basis(_skel, _b_ua_r)
+		_pb_pelvis = ToonStyle.bone_parent_rest_basis(_skel, _b_th_l)
+		# Natural relaxed stance right on frame 0
+		_apply_tobi_skeleton_pose(0.0, 0.0)
 	else:
 		# Legacy procedural-mesh fallback
 		_arm_l = _create_pivot(_tobi_model, "TobiArmL", Vector3(-0.24, 1.40, 0.0), TOBI_ARM_L)
@@ -360,43 +370,69 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
-func _apply_tobi_skeleton_pose(breathe: float) -> void:
+func _apply_tobi_skeleton_pose(breathe: float, s: float) -> void:
 	if _skel == null:
 		return
-	# Upper arms lowered from MPFB2 A-pose (-Z drops left arm down, +Z drops right arm down)
-	ToonStyle.apply_skel_euler(_skel, _b_ua_l, Vector3(_cur_arm_l, 0.0, -0.66 - breathe * 0.4))
-	ToonStyle.apply_skel_euler(_skel, _b_ua_r, Vector3(_cur_arm_r, 0.0, 0.66 + breathe * 0.4))
-	# Slight natural relaxed elbow bend forward (-X bends forearm forward toward +Z)
-	ToonStyle.apply_skel_euler(_skel, _b_la_l, Vector3(-0.18 - max(0.0, -_cur_arm_l) * 0.35, 0.0, 0.0))
-	ToonStyle.apply_skel_euler(_skel, _b_la_r, Vector3(-0.18 - max(0.0, -_cur_arm_r) * 0.35, 0.0, 0.0))
-	# Legs stride forward/back (-X forward toward +Z) + knee bend backward (+X)
-	ToonStyle.apply_skel_euler(_skel, _b_th_l, Vector3(_cur_leg_l, 0.0, 0.0))
-	ToonStyle.apply_skel_euler(_skel, _b_th_r, Vector3(_cur_leg_r, 0.0, 0.0))
-	ToonStyle.apply_skel_euler(_skel, _b_cf_l, Vector3(_cur_calf_l, 0.0, 0.0))
-	ToonStyle.apply_skel_euler(_skel, _b_cf_r, Vector3(_cur_calf_r, 0.0, 0.0))
-	ToonStyle.apply_skel_euler(_skel, _b_sp_1, Vector3(breathe * 0.35, 0.0, 0.0))
+	var w: float = _walk_blend
+	var cs: float = cos(walk_phase)
+
+	# Upper arms hang close beside hips (idle: ±0.13 X) & swing smoothly in walk stride
+	var idle_ua_l := Vector3(0.13 + breathe * 0.15, -0.99, 0.04)
+	var idle_ua_r := Vector3(-0.13 - breathe * 0.15, -0.99, 0.04)
+	var walk_ua_l := Vector3(0.12, -0.94, -s * 0.34)
+	var walk_ua_r := Vector3(-0.12, -0.94, s * 0.34)
+
+	# Forearms: subtle natural forward curve when idle, athletic flex on forward swing
+	var idle_la_l := Vector3(0.04, -0.97, 0.22)
+	var idle_la_r := Vector3(-0.04, -0.97, 0.22)
+	var walk_la_l := Vector3(0.02, -0.90, clamp(0.24 - s * 0.38, 0.05, 0.66))
+	var walk_la_r := Vector3(-0.02, -0.90, clamp(0.24 + s * 0.38, 0.05, 0.66))
+
+	var ua_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_l, idle_ua_l.lerp(walk_ua_l, w), _pb_clav_l)
+	var ua_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_r, idle_ua_r.lerp(walk_ua_r, w), _pb_clav_r)
+	var la_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_l, idle_la_l.lerp(walk_la_l, w), ua_lb)
+	var la_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_r, idle_la_r.lerp(walk_la_r, w), ua_rb)
+	ToonStyle.aim_bone_dir(_skel, _b_hd_l, idle_la_l.lerp(walk_la_l, w) + Vector3(-0.02, -0.04, 0.0), la_lb)
+	ToonStyle.aim_bone_dir(_skel, _b_hd_r, idle_la_r.lerp(walk_la_r, w) + Vector3(0.02, -0.04, 0.0), la_rb)
+
+	# Legs: grounded straight stance when idle; natural stride + backward knee bend when walking
+	var idle_th_l := Vector3(0.03, -0.999, 0.0)
+	var idle_th_r := Vector3(-0.03, -0.999, 0.0)
+	var walk_th_l := Vector3(0.02, -0.92, s * 0.42)
+	var walk_th_r := Vector3(-0.02, -0.92, -s * 0.42)
+
+	var knee_l: float = max(0.0, -cs) * 0.56
+	var knee_r: float = max(0.0, cs) * 0.56
+	var idle_cf_l := Vector3(0.0, -0.999, -0.02)
+	var idle_cf_r := Vector3(0.0, -0.999, -0.02)
+	var walk_cf_l := Vector3(0.0, -0.94, s * 0.14 - knee_l)
+	var walk_cf_r := Vector3(0.0, -0.94, -s * 0.14 - knee_r)
+
+	var th_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_th_l, idle_th_l.lerp(walk_th_l, w), _pb_pelvis)
+	var th_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_th_r, idle_th_r.lerp(walk_th_r, w), _pb_pelvis)
+	var cf_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_cf_l, idle_cf_l.lerp(walk_cf_l, w), th_lb)
+	var cf_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_cf_r, idle_cf_r.lerp(walk_cf_r, w), th_rb)
+	ToonStyle.aim_bone_dir(_skel, _b_ft_l, Vector3(0.02, -0.38, 0.92), cf_lb)
+	ToonStyle.aim_bone_dir(_skel, _b_ft_r, Vector3(-0.02, -0.38, 0.92), cf_rb)
+
+	# Subtle breathing + counter-rotating torso twist & steady forward gaze
+	ToonStyle.apply_skel_euler(_skel, _b_sp_1, Vector3(breathe * 0.35 + w * 0.04, -s * 0.075 * w, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_head, Vector3(-breathe * 0.15, s * 0.04 * w, 0.0))
+
+	# Gentle hip bounce synced to footsteps (twice per stride cycle)
+	if _tobi_model:
+		_tobi_model.position.y = -0.95 + absf(s) * 0.028 * w
 
 func _animate_tobi(delta: float, horiz_speed: float) -> void:
 	_t += delta
 	var breathe: float = sin(_t * 1.7) * 0.03
 	if _skel:
-		if horiz_speed > 0.2:
-			walk_phase += delta * 9.2
-			var s: float = sin(walk_phase)
-			_cur_leg_l = lerp(_cur_leg_l, -s * 0.46, delta * 11.0)
-			_cur_leg_r = lerp(_cur_leg_r, s * 0.46, delta * 11.0)
-			_cur_arm_l = lerp(_cur_arm_l, s * 0.34, delta * 11.0)
-			_cur_arm_r = lerp(_cur_arm_r, -s * 0.34, delta * 11.0)
-			_cur_calf_l = lerp(_cur_calf_l, max(0.0, cos(walk_phase)) * 0.42, delta * 11.0)
-			_cur_calf_r = lerp(_cur_calf_r, max(0.0, -cos(walk_phase)) * 0.42, delta * 11.0)
-		else:
-			_cur_leg_l = lerp(_cur_leg_l, 0.0, delta * 8.0)
-			_cur_leg_r = lerp(_cur_leg_r, 0.0, delta * 8.0)
-			_cur_arm_l = lerp(_cur_arm_l, breathe, delta * 6.0)
-			_cur_arm_r = lerp(_cur_arm_r, -breathe * 0.6, delta * 6.0)
-			_cur_calf_l = lerp(_cur_calf_l, 0.0, delta * 8.0)
-			_cur_calf_r = lerp(_cur_calf_r, 0.0, delta * 8.0)
-		_apply_tobi_skeleton_pose(breathe)
+		var moving: float = clamp(horiz_speed / move_speed, 0.0, 1.0)
+		var target_blend: float = moving if horiz_speed > 0.15 else 0.0
+		_walk_blend = lerp(_walk_blend, target_blend, clamp(delta * 9.0, 0.0, 1.0))
+		if _walk_blend > 0.01:
+			walk_phase += delta * lerp(4.0, 9.6, moving)
+		_apply_tobi_skeleton_pose(breathe, sin(walk_phase))
 		return
 
 	if _arm_l == null or _leg_l == null:

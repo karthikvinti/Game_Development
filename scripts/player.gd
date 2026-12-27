@@ -37,11 +37,28 @@ var _tobi_label: Label3D = null
 var _spring_arm: SpringArm3D = null
 var _t: float = 0.0
 
-# Procedural limb pivots for Officer Tobi walk & idle animation
+# Procedural limb pivots (legacy fallback) + Skeleton3D animation (MPFB2 rigged 3D characters)
 var _arm_l: Node3D = null
 var _arm_r: Node3D = null
 var _leg_l: Node3D = null
 var _leg_r: Node3D = null
+var _skel: Skeleton3D = null
+var _b_ua_l: int = -1
+var _b_ua_r: int = -1
+var _b_la_l: int = -1
+var _b_la_r: int = -1
+var _b_th_l: int = -1
+var _b_th_r: int = -1
+var _b_cf_l: int = -1
+var _b_cf_r: int = -1
+var _b_sp_1: int = -1
+var _anim_blend: float = 0.0
+var _cur_leg_l: float = 0.0
+var _cur_leg_r: float = 0.0
+var _cur_arm_l: float = 0.0
+var _cur_arm_r: float = 0.0
+var _cur_calf_l: float = 0.0
+var _cur_calf_r: float = 0.0
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -132,20 +149,28 @@ func _spawn_tobi_character() -> void:
 	_tobi_model.rotation.y = PI
 	add_child(_tobi_model)
 
-	# Build articulated shoulder & hip pivots for natural walking animation
-	_arm_l = _create_pivot(_tobi_model, "TobiArmL", Vector3(-0.24, 1.40, 0.0), TOBI_ARM_L)
-	_arm_r = _create_pivot(_tobi_model, "TobiArmR", Vector3(0.24, 1.40, 0.0), TOBI_ARM_R)
-	_leg_l = _create_pivot(_tobi_model, "TobiLegL", Vector3(-0.105, 0.85, 0.0), TOBI_LEG_L)
-	_leg_r = _create_pivot(_tobi_model, "TobiLegR", Vector3(0.105, 0.85, 0.0), TOBI_LEG_R)
-	var head_piv := _create_pivot(
-		_tobi_model, "TobiHeadPivot", Vector3(0.0, 1.50, 0.0),
-		["Tobi_Head", "Tobi_Ear_-1", "Tobi_Ear_1", "Tobi_Nose", "Tobi_EyeW_-1", "Tobi_EyeW_1",
-		 "Tobi_Iris_-1", "Tobi_Iris_1", "Tobi_Brow_-1", "Tobi_Brow_1", "Tobi_Lips",
-		 "Tobi_HairCap", "Tobi_HairFront"]
-	)
-	if head_piv:
-		head_piv.scale = Vector3(1.16, 1.16, 1.16)
+	# Preserve real MPFB2 UV textures + fix hair/brow alpha scissor for mobile GLES3
 	ToonStyle.apply_to_character(_tobi_model)
+
+	_skel = ToonStyle.find_skeleton(_tobi_model)
+	if _skel:
+		_b_ua_l = _skel.find_bone("upperarm_l")
+		_b_ua_r = _skel.find_bone("upperarm_r")
+		_b_la_l = _skel.find_bone("lowerarm_l")
+		_b_la_r = _skel.find_bone("lowerarm_r")
+		_b_th_l = _skel.find_bone("thigh_l")
+		_b_th_r = _skel.find_bone("thigh_r")
+		_b_cf_l = _skel.find_bone("calf_l")
+		_b_cf_r = _skel.find_bone("calf_r")
+		_b_sp_1 = _skel.find_bone("spine_02")
+		# Drop arms cleanly from A-pose on frame 0
+		_apply_tobi_skeleton_pose(0.0)
+	else:
+		# Legacy procedural-mesh fallback
+		_arm_l = _create_pivot(_tobi_model, "TobiArmL", Vector3(-0.24, 1.40, 0.0), TOBI_ARM_L)
+		_arm_r = _create_pivot(_tobi_model, "TobiArmR", Vector3(0.24, 1.40, 0.0), TOBI_ARM_R)
+		_leg_l = _create_pivot(_tobi_model, "TobiLegL", Vector3(-0.105, 0.85, 0.0), TOBI_LEG_L)
+		_leg_r = _create_pivot(_tobi_model, "TobiLegR", Vector3(0.105, 0.85, 0.0), TOBI_LEG_R)
 	# Overhead name label intentionally disabled for clean visual immersion
 
 func _create_pivot(model: Node3D, pivot_name: String, pos: Vector3, names: Array) -> Node3D:
@@ -335,8 +360,45 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		_try_interact()
 
+func _apply_tobi_skeleton_pose(breathe: float) -> void:
+	if _skel == null:
+		return
+	# Upper arms lowered from MPFB2 A-pose (-Z drops left arm down, +Z drops right arm down)
+	ToonStyle.apply_skel_euler(_skel, _b_ua_l, Vector3(_cur_arm_l, 0.0, -0.66 - breathe * 0.4))
+	ToonStyle.apply_skel_euler(_skel, _b_ua_r, Vector3(_cur_arm_r, 0.0, 0.66 + breathe * 0.4))
+	# Slight natural relaxed elbow bend forward (-X bends forearm forward toward +Z)
+	ToonStyle.apply_skel_euler(_skel, _b_la_l, Vector3(-0.18 - max(0.0, -_cur_arm_l) * 0.35, 0.0, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_la_r, Vector3(-0.18 - max(0.0, -_cur_arm_r) * 0.35, 0.0, 0.0))
+	# Legs stride forward/back (-X forward toward +Z) + knee bend backward (+X)
+	ToonStyle.apply_skel_euler(_skel, _b_th_l, Vector3(_cur_leg_l, 0.0, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_th_r, Vector3(_cur_leg_r, 0.0, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_cf_l, Vector3(_cur_calf_l, 0.0, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_cf_r, Vector3(_cur_calf_r, 0.0, 0.0))
+	ToonStyle.apply_skel_euler(_skel, _b_sp_1, Vector3(breathe * 0.35, 0.0, 0.0))
+
 func _animate_tobi(delta: float, horiz_speed: float) -> void:
 	_t += delta
+	var breathe: float = sin(_t * 1.7) * 0.03
+	if _skel:
+		if horiz_speed > 0.2:
+			walk_phase += delta * 9.2
+			var s: float = sin(walk_phase)
+			_cur_leg_l = lerp(_cur_leg_l, -s * 0.46, delta * 11.0)
+			_cur_leg_r = lerp(_cur_leg_r, s * 0.46, delta * 11.0)
+			_cur_arm_l = lerp(_cur_arm_l, s * 0.34, delta * 11.0)
+			_cur_arm_r = lerp(_cur_arm_r, -s * 0.34, delta * 11.0)
+			_cur_calf_l = lerp(_cur_calf_l, max(0.0, cos(walk_phase)) * 0.42, delta * 11.0)
+			_cur_calf_r = lerp(_cur_calf_r, max(0.0, -cos(walk_phase)) * 0.42, delta * 11.0)
+		else:
+			_cur_leg_l = lerp(_cur_leg_l, 0.0, delta * 8.0)
+			_cur_leg_r = lerp(_cur_leg_r, 0.0, delta * 8.0)
+			_cur_arm_l = lerp(_cur_arm_l, breathe, delta * 6.0)
+			_cur_arm_r = lerp(_cur_arm_r, -breathe * 0.6, delta * 6.0)
+			_cur_calf_l = lerp(_cur_calf_l, 0.0, delta * 8.0)
+			_cur_calf_r = lerp(_cur_calf_r, 0.0, delta * 8.0)
+		_apply_tobi_skeleton_pose(breathe)
+		return
+
 	if _arm_l == null or _leg_l == null:
 		return
 	if horiz_speed > 0.2:

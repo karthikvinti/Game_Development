@@ -15,6 +15,19 @@ var _left_pivot: Node3D
 var _right_pivot: Node3D
 var _head_pivot: Node3D
 var _player: Node3D
+var _skel: Skeleton3D = null
+var _b_ua_l: int = -1
+var _b_ua_r: int = -1
+var _b_la_l: int = -1
+var _b_la_r: int = -1
+var _b_head: int = -1
+var _b_neck: int = -1
+var _b_sp_2: int = -1
+var _s_ua_l := Vector3.ZERO
+var _s_ua_r := Vector3.ZERO
+var _s_la_l := Vector3.ZERO
+var _s_la_r := Vector3.ZERO
+var _s_head := Vector3.ZERO
 
 const ARM_LEFT_TOKENS := ["_Arm_-1", "_Cuff_-1", "_Hand_-1", "_Thumb_-1", "_ArmRefl_-1"]
 const ARM_RIGHT_TOKENS := ["_Arm_1", "_Cuff_1", "_Hand_1", "_Thumb_1", "_ArmRefl_1"]
@@ -28,15 +41,41 @@ const HEAD_TOKENS := [
 func _ready() -> void:
 	_base_yaw = rotation.y
 	_player = get_node_or_null("../../Player") as Node3D
-	_setup_limb_pivots()
 	var model := get_node_or_null("Model") as Node3D
 	if model:
 		model.visible = true
 		ToonStyle.apply_to_character(model)
-	if _head_pivot:
-		_head_pivot.scale = Vector3(1.16, 1.16, 1.16)
+		_skel = ToonStyle.find_skeleton(model)
+		if _skel:
+			_b_ua_l = _skel.find_bone("upperarm_l")
+			_b_ua_r = _skel.find_bone("upperarm_r")
+			_b_la_l = _skel.find_bone("lowerarm_l")
+			_b_la_r = _skel.find_bone("lowerarm_r")
+			_b_head = _skel.find_bone("head")
+			_b_neck = _skel.find_bone("neck_01")
+			_b_sp_2 = _skel.find_bone("spine_02")
+			_s_ua_l = Vector3(0.0, 0.0, -0.66)
+			_s_ua_r = Vector3(0.0, 0.0, 0.66)
+			_s_la_l = Vector3(-0.20, 0.0, 0.0)
+			_s_la_r = Vector3(-0.20, 0.0, 0.0)
+			_apply_npc_skeleton_pose(0.0)
+		else:
+			_setup_limb_pivots()
+			if _head_pivot:
+				_head_pivot.scale = Vector3(1.16, 1.16, 1.16)
 	_add_contact_shadow()
 	_add_nameplate()
+
+func _apply_npc_skeleton_pose(breathe: float) -> void:
+	if _skel == null:
+		return
+	ToonStyle.apply_skel_euler(_skel, _b_ua_l, _s_ua_l)
+	ToonStyle.apply_skel_euler(_skel, _b_ua_r, _s_ua_r)
+	ToonStyle.apply_skel_euler(_skel, _b_la_l, _s_la_l)
+	ToonStyle.apply_skel_euler(_skel, _b_la_r, _s_la_r)
+	ToonStyle.apply_skel_euler(_skel, _b_neck, _s_head * 0.45)
+	ToonStyle.apply_skel_euler(_skel, _b_head, _s_head)
+	ToonStyle.apply_skel_euler(_skel, _b_sp_2, Vector3(breathe * 0.4, 0.0, 0.0))
 
 func _add_contact_shadow() -> void:
 	var sh_tex: Texture2D = load("res://assets/art/sprites/shadow_disc.png")
@@ -194,6 +233,33 @@ func _process(delta: float) -> void:
 	elif gesture_style == "nervous":
 		amp = 1.25
 		freq = 5.1
+
+	if _skel:
+		var breathe: float = sin(_t * 1.7) * 0.03
+		if is_talking:
+			var t_ua_l := Vector3((-0.46 - sin(_t * freq) * 0.22) * amp, 0.0, -0.58 - cos(_t * freq * 0.7) * 0.08)
+			var t_ua_r := Vector3((-0.36 - cos(_t * freq * 0.9 + 0.8) * 0.24) * amp, 0.0, 0.58 + sin(_t * freq * 0.65) * 0.08)
+			var t_la_l := Vector3((-0.62 - cos(_t * freq * 1.1) * 0.24) * amp, 0.0, 0.0)
+			var t_la_r := Vector3((-0.52 - sin(_t * freq * 0.85 + 0.6) * 0.24) * amp, 0.0, 0.0)
+			var t_head := Vector3(sin(_t * freq * 0.8) * 0.085, 0.0, sin(_t * freq * 0.45 + 1.1) * 0.06)
+			_s_ua_l = _s_ua_l.lerp(t_ua_l, delta * 6.0)
+			_s_ua_r = _s_ua_r.lerp(t_ua_r, delta * 6.0)
+			_s_la_l = _s_la_l.lerp(t_la_l, delta * 6.0)
+			_s_la_r = _s_la_r.lerp(t_la_r, delta * 6.0)
+			_s_head = _s_head.lerp(t_head, delta * 6.0)
+		else:
+			var i_ua_l := Vector3(breathe, 0.0, -0.66 - breathe * 0.4)
+			var i_ua_r := Vector3(-breathe * 0.5, 0.0, 0.66 + breathe * 0.4)
+			var i_la_l := Vector3(-0.20, 0.0, 0.0)
+			var i_la_r := Vector3(-0.18, 0.0, 0.0)
+			var i_head := Vector3(0.0, 0.0, sin(_t * 0.9) * 0.025)
+			_s_ua_l = _s_ua_l.lerp(i_ua_l, delta * 4.0)
+			_s_ua_r = _s_ua_r.lerp(i_ua_r, delta * 4.0)
+			_s_la_l = _s_la_l.lerp(i_la_l, delta * 4.0)
+			_s_la_r = _s_la_r.lerp(i_la_r, delta * 4.0)
+			_s_head = _s_head.lerp(i_head, delta * 3.5)
+		_apply_npc_skeleton_pose(breathe)
+		return
 
 	if _left_pivot and _right_pivot:
 		if is_talking:

@@ -33,6 +33,29 @@ static func _matches(nm: String, tokens: Array) -> bool:
 			return true
 	return false
 
+static func find_skeleton(root: Node) -> Skeleton3D:
+	if root == null:
+		return null
+	if root is Skeleton3D:
+		return root as Skeleton3D
+	for ch in root.get_children():
+		var found := find_skeleton(ch)
+		if found != null:
+			return found
+	return null
+
+static func apply_skel_euler(skel: Skeleton3D, idx: int, skel_euler: Vector3) -> void:
+	if skel == null or idx < 0:
+		return
+	var rest_local: Basis = skel.get_bone_rest(idx).basis.orthonormalized()
+	var parent_idx: int = skel.get_bone_parent(idx)
+	var parent_rest_global: Basis = Basis.IDENTITY
+	if parent_idx >= 0:
+		parent_rest_global = skel.get_bone_global_rest(parent_idx).basis.orthonormalized()
+	var delta_skel: Basis = Basis.from_euler(skel_euler)
+	var target_local: Basis = (parent_rest_global.inverse() * delta_skel * parent_rest_global * rest_local).orthonormalized()
+	skel.set_bone_pose_rotation(idx, target_local.get_rotation_quaternion())
+
 static func _stylize_mesh(mi: MeshInstance3D, nm: String) -> void:
 	var mesh: Mesh = mi.mesh
 	if mesh == null:
@@ -40,12 +63,50 @@ static func _stylize_mesh(mi: MeshInstance3D, nm: String) -> void:
 	var sc: int = mesh.get_surface_count()
 	for i in range(sc):
 		var orig: Material = mi.get_active_material(i)
+		if orig is BaseMaterial3D and (orig as BaseMaterial3D).albedo_texture != null:
+			# Preserve real MPFB2 UV textures (skin, eyes, hair, outfits) cleanly!
+			var bm: BaseMaterial3D = (orig as BaseMaterial3D).duplicate() as BaseMaterial3D
+			var mat_name: String = (nm + " " + bm.resource_name).to_lower()
+			var is_hair_or_brow: bool = (
+				mat_name.find("hair") != -1
+				or mat_name.find("brow") != -1
+				or mat_name.find("braid") != -1
+				or mat_name.find("bob") != -1
+				or mat_name.find("short") != -1
+				or mat_name.find("eyelash") != -1
+			)
+			var is_eye: bool = mat_name.find("eye") != -1 and not is_hair_or_brow
+			var is_skin: bool = mat_name.find("body") != -1 or mat_name.find("lips") != -1 or mat_name.find("ear") != -1
+
+			if is_hair_or_brow:
+				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				bm.alpha_scissor_threshold = 0.42
+				bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+				bm.roughness = 0.72
+				bm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+			else:
+				bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+				bm.cull_mode = BaseMaterial3D.CULL_BACK
+				if is_eye:
+					bm.roughness = 0.16
+				elif is_skin:
+					bm.roughness = 0.64
+					bm.metallic = 0.0
+				else:
+					bm.roughness = 0.78
+					bm.metallic = 0.0
+
+			bm.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+			bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			mi.set_surface_override_material(i, bm)
+			continue
+
 		var col := Color(0.8, 0.8, 0.8, 1.0)
 		var is_transparent := false
 		if orig is BaseMaterial3D:
-			var bm := orig as BaseMaterial3D
-			col = bm.albedo_color
-			if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or col.a < 0.92:
+			var bm2 := orig as BaseMaterial3D
+			col = bm2.albedo_color
+			if bm2.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or col.a < 0.92:
 				is_transparent = true
 		if is_transparent or nm.find("_Lens") != -1:
 			continue

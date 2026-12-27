@@ -11,6 +11,37 @@ var boiler_power_balanced: bool = false
 signal clue_added(clue_id: String, summary: String)
 signal boiler_relays_changed()
 
+func _ready() -> void:
+	# Apply automatic mobile performance profile so Android phones run silky smooth
+	if is_mobile():
+		get_viewport().scaling_3d_scale = 0.72
+		Engine.max_fps = 60
+
+func is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS"
+
+func optimize_scene_for_mobile(root: Node) -> void:
+	if not is_mobile() or root == null:
+		return
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		# OmniLight3D cubemap shadows render 6 shadow passes each — huge lag on phones!
+		if n is OmniLight3D:
+			(n as OmniLight3D).shadow_enabled = false
+		elif n is SpotLight3D:
+			(n as SpotLight3D).shadow_enabled = false
+		elif n is WorldEnvironment:
+			var env: Environment = (n as WorldEnvironment).environment
+			if env:
+				env.ssao_enabled = false
+				env.glow_enabled = false
+		elif n is CPUParticles3D:
+			var p: CPUParticles3D = n as CPUParticles3D
+			p.amount = max(12, int(p.amount * 0.28))
+		for ch in n.get_children():
+			stack.append(ch)
+
 func record_clue(clue_id: String, summary: String) -> bool:
 	if clue_id == "" or clues_found.has(clue_id):
 		return false

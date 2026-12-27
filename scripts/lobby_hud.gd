@@ -36,12 +36,7 @@ var next_btn: Button
 var line_progress_label: Label
 var pad_anchor: Control
 var act_anchor: Control
-
-# Touch / On-screen D-Pad state
-var pad_up: bool = false
-var pad_down: bool = false
-var pad_left: bool = false
-var pad_right: bool = false
+var virtual_joystick: Control
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -57,6 +52,7 @@ func _ready() -> void:
 	_update_clue_label()
 	_update_objective()
 	GameState.mark_visited(room_title)
+	GameState.optimize_scene_for_mobile(get_tree().current_scene)
 	_show_room_banner()
 	_fade_in()
 
@@ -181,41 +177,20 @@ func _build_dynamic_ui() -> void:
 	prompt_label.offset_top = -164.0
 	prompt_label.offset_bottom = -134.0
 
-	# Translucent On-Screen D-Pad (bottom-left, thumb-friendly for mobile!)
+	# Smooth 360° Free Fire / BGMI-style Round Virtual Joystick (bottom-left)
 	pad_anchor = Control.new()
 	pad_anchor.anchor_top = 1.0
 	pad_anchor.anchor_bottom = 1.0
-	pad_anchor.offset_left = 16.0
-	pad_anchor.offset_top = -190.0
-	pad_anchor.offset_right = 206.0
-	pad_anchor.offset_bottom = -12.0
+	pad_anchor.offset_left = 22.0
+	pad_anchor.offset_top = -194.0
+	pad_anchor.offset_right = 190.0
+	pad_anchor.offset_bottom = -26.0
 	add_child(pad_anchor)
 
-	var btn_up := _make_pad_button("▲", Vector2(62, 0), Vector2(56, 54))
-	var btn_down := _make_pad_button("▼", Vector2(62, 118), Vector2(56, 54))
-	var btn_left := _make_pad_button("◀", Vector2(2, 59), Vector2(56, 54))
-	var btn_right := _make_pad_button("▶", Vector2(122, 59), Vector2(56, 54))
-
-	btn_up.button_down.connect(func() -> void: pad_up = true)
-	btn_up.button_up.connect(func() -> void: pad_up = false)
-	btn_up.mouse_exited.connect(func() -> void: pad_up = false)
-
-	btn_down.button_down.connect(func() -> void: pad_down = true)
-	btn_down.button_up.connect(func() -> void: pad_down = false)
-	btn_down.mouse_exited.connect(func() -> void: pad_down = false)
-
-	btn_left.button_down.connect(func() -> void: pad_left = true)
-	btn_left.button_up.connect(func() -> void: pad_left = false)
-	btn_left.mouse_exited.connect(func() -> void: pad_left = false)
-
-	btn_right.button_down.connect(func() -> void: pad_right = true)
-	btn_right.button_up.connect(func() -> void: pad_right = false)
-	btn_right.mouse_exited.connect(func() -> void: pad_right = false)
-
-	pad_anchor.add_child(btn_up)
-	pad_anchor.add_child(btn_down)
-	pad_anchor.add_child(btn_left)
-	pad_anchor.add_child(btn_right)
+	var joy_script: Script = load("res://scripts/virtual_joystick.gd")
+	if joy_script:
+		virtual_joystick = joy_script.new()
+		pad_anchor.add_child(virtual_joystick)
 
 	# Compact Action Buttons (bottom-right, thumb-friendly for mobile!)
 	act_anchor = Control.new()
@@ -338,9 +313,9 @@ func set_inspect_mode_ui(active: bool, angle_name: String = "") -> void:
 		toast_timer = 2.4
 
 func get_virtual_move_vector() -> Vector2:
-	var x: float = (1.0 if pad_right else 0.0) - (1.0 if pad_left else 0.0)
-	var y: float = (1.0 if pad_down else 0.0) - (1.0 if pad_up else 0.0)
-	return Vector2(x, y)
+	if virtual_joystick and "output" in virtual_joystick:
+		return virtual_joystick.output
+	return Vector2.ZERO
 
 func _update_objective() -> void:
 	if not objective_label:

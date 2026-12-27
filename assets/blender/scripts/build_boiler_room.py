@@ -384,10 +384,40 @@ def build_second_clock(m, col):
     cx, cy, cz = 1.5, 4.82, 2.75  # Godot (1.5, 2.75, -4.82)
     make_cyl("BClockRim", 0.38, 0.1, (cx, cy, cz), m["iron"], col, verts=28, rot=(math.pi / 2, 0, 0))
     make_cyl("BClockFace", 0.32, 0.06, (cx, cy - 0.04, cz), m["clock_face"], col, verts=28, rot=(math.pi / 2, 0, 0))
-    # Hands frozen at 22:18 (hour hand ~10:18, minute hand ~18 min)
-    make_box("BClockHour", (0.028, 0.015, 0.18), (cx - 0.06, cy - 0.08, cz + 0.05), m["hazard_black"], col, rot=(0, 0.92, 0))
-    make_box("BClockMin", (0.02, 0.015, 0.25), (cx + 0.095, cy - 0.085, cz - 0.03), m["hazard_black"], col, rot=(0, -1.9, 0))
-    make_sphere("BClockPin", 0.022, (cx, cy - 0.09, cz), m["valve_red"], col)
+    # 12 crisp hour tick marks on dial face (front of face = cy - 0.07)
+    for i in range(12):
+        ang = i * (math.pi / 6.0)
+        tx = cx + math.sin(ang) * 0.265
+        tz = cz + math.cos(ang) * 0.265
+        major = (i % 3 == 0)
+        make_box(
+            f"BClockTick_{i}",
+            (0.022 if major else 0.015, 0.014, 0.062 if major else 0.038),
+            (tx, cy - 0.076, tz),
+            m["hazard_black"],
+            col,
+            rot=(0.0, ang, 0.0),
+        )
+    # Exact 22:18 (10:18) hands rotated around Blender +Y (+Z tilts toward +X clockwise!)
+    hour_ang = math.radians(-51.0)
+    min_ang = math.radians(108.0)
+    make_box(
+        "BClockHour",
+        (0.034, 0.02, 0.19),
+        (cx + math.sin(hour_ang) * 0.082, cy - 0.088, cz + math.cos(hour_ang) * 0.082),
+        m["hazard_black"],
+        col,
+        rot=(0.0, hour_ang, 0.0),
+    )
+    make_box(
+        "BClockMin",
+        (0.022, 0.02, 0.26),
+        (cx + math.sin(min_ang) * 0.115, cy - 0.098, cz + math.cos(min_ang) * 0.115),
+        m["hazard_black"],
+        col,
+        rot=(0.0, min_ang, 0.0),
+    )
+    make_sphere("BClockPin", 0.026, (cx, cy - 0.106, cz), m["valve_red"], col)
 
 
 def build_breaker_panel(m, col):

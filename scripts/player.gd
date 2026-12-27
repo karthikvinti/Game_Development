@@ -367,11 +367,12 @@ func _physics_process(delta: float) -> void:
 			if vdir.length_squared() > 0.0:
 				input_dir = (input_dir + vdir).limit_length(1.0)
 
+	var move_mag: float = clamp(input_dir.length(), 0.0, 1.0)
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 
-	if direction.length_squared() > 0.001:
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
+	if move_mag > 0.01:
+		velocity.x = direction.x * move_speed * move_mag
+		velocity.z = direction.z * move_speed * move_mag
 		bob_timer += delta * bob_speed
 		head.position.y = head_base_y + sin(bob_timer) * bob_amount
 	else:

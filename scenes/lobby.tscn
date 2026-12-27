@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3 uid="uid://b45pmftdtrfd6"]
+[gd_scene load_steps=23 format=3 uid="uid://b45pmftdtrfd6"]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactable.gd" id="2_interact"]
@@ -44,6 +44,10 @@ size = Vector3(0.25, 4.6, 10)
 albedo_color = Color(0.76, 0.58, 0.24, 1)
 metallic = 0.85
 roughness = 0.28
+
+[sub_resource type="StandardMaterial3D" id="Mat_clock_hand"]
+albedo_color = Color(0.06, 0.06, 0.07, 1)
+roughness = 0.45
 
 [sub_resource type="StandardMaterial3D" id="Mat_bulb"]
 albedo_color = Color(1, 0.86, 0.56, 1)
@@ -209,6 +213,82 @@ transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 
 radius = 0.39
 height = 0.06
 material = SubResource("Mat_clock")
+
+[node name="Tick12" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0.076)
+size = Vector3(0.026, 0.075, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick6" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32, 0.076)
+size = Vector3(0.026, 0.075, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick3" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 0, 0.076)
+size = Vector3(0.075, 0.026, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick9" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0, 0.076)
+size = Vector3(0.075, 0.026, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick1" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(0.866, 0.5, 0, -0.5, 0.866, 0, 0, 0, 1, 0.16, 0.277, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick2" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(0.5, 0.866, 0, -0.866, 0.5, 0, 0, 0, 1, 0.277, 0.16, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick4" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(-0.5, 0.866, 0, -0.866, -0.5, 0, 0, 0, 1, 0.277, -0.16, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick5" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(-0.866, 0.5, 0, -0.5, -0.866, 0, 0, 0, 1, 0.16, -0.277, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick7" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(-0.866, -0.5, 0, 0.5, -0.866, 0, 0, 0, 1, -0.16, -0.277, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick8" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(-0.5, -0.866, 0, 0.866, -0.5, 0, 0, 0, 1, -0.277, -0.16, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick10" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(0.5, -0.866, 0, 0.866, 0.5, 0, 0, 0, 1, -0.277, 0.16, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="Tick11" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(0.866, -0.5, 0, 0.5, 0.866, 0, 0, 0, 1, -0.16, 0.277, 0.076)
+size = Vector3(0.018, 0.048, 0.014)
+material = SubResource("Mat_clock_hand")
+
+[node name="HourHand" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(0.6293, 0.7771, 0, -0.7771, 0.6293, 0, 0, 0, 1, -0.078, 0.063, 0.088)
+size = Vector3(0.036, 0.22, 0.02)
+material = SubResource("Mat_clock_hand")
+
+[node name="MinuteHand" type="CSGBox3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(-0.309, -0.9511, 0, 0.9511, -0.309, 0, 0, 0, 1, 0.138, -0.045, 0.098)
+size = Vector3(0.024, 0.31, 0.02)
+material = SubResource("Mat_clock_hand")
+
+[node name="CenterPin" type="CSGCylinder3D" parent="Interactables/LobbyClock"]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0.106)
+radius = 0.028
+height = 0.026
+material = SubResource("Mat_brass")
 
 [node name="GuestLedger" type="StaticBody3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.2, -2.55)

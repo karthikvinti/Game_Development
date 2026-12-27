@@ -15,6 +15,7 @@ var _typing: bool = true
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	GameState.optimize_scene_for_mobile(self)
 	story_panel.visible = true
 	guide_panel.visible = false
 	_story_full = story_body.text

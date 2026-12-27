@@ -58,6 +58,11 @@ var pad_anchor: Control
 var act_anchor: Control
 var virtual_joystick: Control
 var _signpost: Node3D = null
+var inv_panel: PanelContainer
+var inv_hbox: HBoxContainer
+var inv_hint_label: Label
+var _item_icons: Dictionary = {}
+var _last_inv_count: int = 0
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -88,6 +93,8 @@ func _ready() -> void:
 		_update_clue_label()
 		_update_objective()
 	)
+	GameState.inventory_changed.connect(_refresh_inventory)
+	GameState.selection_changed.connect(_refresh_inventory)
 	_show_room_banner()
 	_fade_in()
 
@@ -487,6 +494,9 @@ func _build_dynamic_ui() -> void:
 	# Act I Complete Ending Screen
 	_build_ending_panel()
 
+	# Ghost Case-style Inventory Bar (bottom-center!)
+	_build_inventory_bar()
+
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -494,11 +504,91 @@ func _build_dynamic_ui() -> void:
 	fade_rect.color = Color(0.02, 0.03, 0.05, 1.0)
 	add_child(fade_rect)
 
+func _build_inventory_bar() -> void:
+	for k in GameState.ITEM_DEFS.keys():
+		_item_icons[k] = load(str(GameState.ITEM_DEFS[k]["icon"]))
+
+	var holder := VBoxContainer.new()
+	holder.anchor_left = 0.5
+	holder.anchor_right = 0.5
+	holder.anchor_top = 1.0
+	holder.anchor_bottom = 1.0
+	holder.offset_left = -220.0
+	holder.offset_right = 220.0
+	holder.offset_top = -126.0
+	holder.offset_bottom = -14.0
+	holder.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_theme_constant_override("separation", 4)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	inv_hint_label = Label.new()
+	inv_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inv_hint_label.add_theme_font_size_override("font_size", 12)
+	inv_hint_label.modulate = Color(1.0, 0.88, 0.42, 0.98)
+	inv_hint_label.visible = false
+	holder.add_child(inv_hint_label)
+
+	inv_panel = PanelContainer.new()
+	inv_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	inv_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.05, 0.07, 0.11, 0.82), Color(0.75, 0.66, 0.44, 0.65), 14))
+	inv_hbox = HBoxContainer.new()
+	inv_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	inv_hbox.add_theme_constant_override("separation", 8)
+	inv_panel.add_child(inv_hbox)
+	holder.add_child(inv_panel)
+	add_child(holder)
+	_refresh_inventory()
+
+func _refresh_inventory() -> void:
+	if not inv_panel or not inv_hbox:
+		return
+	for ch in inv_hbox.get_children():
+		ch.queue_free()
+
+	var cur_count: int = GameState.inventory.size()
+	if cur_count > _last_inv_count and cur_count > 0:
+		var newest: String = GameState.inventory[cur_count - 1]
+		if toast_label:
+			toast_label.text = "ITEM ADDED: %s (tap slot to use!)" % GameState.get_item_name(newest)
+			toast_label.modulate.a = 1.0
+			toast_timer = 4.5
+	_last_inv_count = cur_count
+
+	inv_panel.visible = (cur_count > 0) and (not dialogue_panel.visible)
+	if GameState.selected_item != "" and inv_panel.visible:
+		inv_hint_label.text = "SELECTED: %s  ·  Tap matching object to use" % GameState.get_item_name(GameState.selected_item).to_upper()
+		inv_hint_label.visible = true
+	else:
+		inv_hint_label.visible = false
+
+	for item_id in GameState.inventory:
+		var is_sel: bool = (GameState.selected_item == item_id)
+		var slot := Button.new()
+		slot.custom_minimum_size = Vector2(78, 72)
+		slot.focus_mode = Control.FOCUS_NONE
+		slot.text = GameState.get_item_name(item_id)
+		slot.icon = _item_icons.get(item_id, null)
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		slot.expand_icon = true
+		slot.add_theme_font_size_override("font_size", 10)
+		var border_col := Color(1.0, 0.85, 0.28, 1.0) if is_sel else Color(0.50, 0.56, 0.66, 0.65)
+		var bg_col := Color(0.24, 0.20, 0.08, 0.94) if is_sel else Color(0.09, 0.12, 0.18, 0.88)
+		slot.add_theme_stylebox_override("normal", _make_pill_style(bg_col, border_col, 10))
+		slot.add_theme_stylebox_override("hover", _make_pill_style(bg_col.lightened(0.1), border_col, 10))
+		slot.add_theme_stylebox_override("pressed", _make_pill_style(bg_col.lightened(0.15), border_col, 10))
+		var id_copy: String = item_id
+		slot.pressed.connect(func() -> void: GameState.select_item(id_copy))
+		inv_hbox.add_child(slot)
+	_update_objective()
+
 func set_inspect_mode_ui(active: bool, angle_name: String = "") -> void:
 	if pad_anchor:
 		pad_anchor.visible = not active
 	if act_anchor:
 		act_anchor.visible = not active
+	if inv_panel:
+		inv_panel.visible = (not active) and (GameState.inventory.size() > 0) and (not dialogue_panel.visible)
 	if active and dialogue_panel.visible:
 		_close_dialogue()
 	if angle_name != "" and toast_label:
@@ -518,30 +608,38 @@ func _update_objective() -> void:
 	if r.find("LOBBY") != -1:
 		if not GameState.clues_found.has("nadia_warning"):
 			objective_label.text = "Talk to Nadia Novak at the reception desk"
-		elif not GameState.clues_found.has("guest_ledger"):
-			objective_label.text = "Inspect the Guest Ledger on the desk"
-		elif not GameState.clues_found.has("lobby_clock"):
-			objective_label.text = "Look at the frozen lobby clock (22:18)"
-		elif not GameState.clues_found.has("snow_report"):
-			objective_label.text = "Enter Observation Lounge (West door)"
+		elif not GameState.items_ever_picked.has("brass_key"):
+			objective_label.text = "Inspect Guest Ledger to grab the Brass Key"
+		elif not GameState.boiler_door_unlocked and not GameState.items_ever_picked.has("fuse_35a"):
+			objective_label.text = "Explore Lounge (West) or unlock Boiler Room with Key"
+		elif not GameState.boiler_door_unlocked:
+			objective_label.text = "Select Brass Key & tap Boiler Room Door"
 		else:
 			objective_label.text = "Enter Boiler Room (North-East door)"
 	elif r.find("LOUNGE") != -1:
-		if not GameState.clues_found.has("snow_report"):
-			objective_label.text = "Inspect the Survey Binder on the coffee table"
-		elif not GameState.clues_found.has("camera_sd"):
-			objective_label.text = "Speak with Elena Morales by the window"
+		if not GameState.items_ever_picked.has("sd_card"):
+			objective_label.text = "Talk to Elena Morales for her SD Card"
+		elif not GameState.intercom_sd_inserted:
+			objective_label.text = "Select SD Card & insert into PA Intercom"
+		elif not GameState.items_ever_picked.has("fuse_35a"):
+			objective_label.text = "Inspect Dr. Lind's Satchel for the 35A Fuse"
 		elif not GameState.clues_found.has("lind_alibi"):
 			objective_label.text = "Question Dr. Henrik Lind near the stove"
 		else:
-			objective_label.text = "Return to Lobby → enter Boiler Room"
+			objective_label.text = "Return to Lobby → unlock Boiler Room"
 	elif r.find("BOILER") != -1:
-		if not GameState.clues_found.has("soren_confession"):
-			objective_label.text = "Talk to Soren Takahashi near the relays"
+		if not GameState.items_ever_picked.has("wire_cutters"):
+			objective_label.text = "Grab Wire Cutters on Soren's workbench"
+		elif not GameState.relay_seal_cut:
+			objective_label.text = "Select Cutters & tap East-wall Breaker Panel"
+		elif not GameState.relay_b_fuse_installed:
+			objective_label.text = "Place 35A Fuse from Lounge into Relay B"
 		elif not GameState.boiler_power_balanced:
 			objective_label.text = "Flip relays A+B ON & C OFF to reach 55 kW"
-		elif not GameState.clues_found.has("hatch_opened"):
-			objective_label.text = "Open the green Lower Shaft Hatch!"
+		elif not GameState.items_ever_picked.has("valve_wheel"):
+			objective_label.text = "Grab Iron Valve Wheel by the Generator"
+		elif not GameState.hatch_wheel_attached:
+			objective_label.text = "Select Valve Wheel & open Lower Shaft Hatch!"
 		else:
 			objective_label.text = "Act I Complete! Find remaining clues or replay"
 	else:
@@ -585,9 +683,18 @@ func _update_boiler_bar() -> void:
 	var s_a := "ON" if GameState.relay_states[0] else "OFF"
 	var s_b := "ON" if GameState.relay_states[1] else "OFF"
 	var s_c := "ON" if GameState.relay_states[2] else "OFF"
-	if GameState.boiler_power_balanced:
-		boiler_label.text = "A:%s  B:%s  C:%s   →   55 / 55 kW — HATCH UNLOCKED!" % [s_a, s_b, s_c]
+	if GameState.boiler_power_balanced and GameState.hatch_wheel_attached:
+		boiler_label.text = "55 / 55 kW  ·  LOWER SHAFT HATCH OPEN!"
 		boiler_label.modulate = Color(0.42, 1.0, 0.58, 1.0)
+	elif GameState.boiler_power_balanced:
+		boiler_label.text = "55 / 55 kW — Attach Iron Valve Wheel to Hatch!"
+		boiler_label.modulate = Color(0.42, 1.0, 0.58, 1.0)
+	elif not GameState.relay_seal_cut:
+		boiler_label.text = "BREAKER SEALED — Use Wire Cutters on panel!"
+		boiler_label.modulate = Color(1.0, 0.56, 0.36, 1.0)
+	elif not GameState.relay_b_fuse_installed:
+		boiler_label.text = "RELAY B BLOWN — Install 35A Fuse from Lounge!"
+		boiler_label.modulate = Color(1.0, 0.72, 0.36, 1.0)
 	else:
 		boiler_label.text = "A(20):%s  B(35):%s  C(15):%s   →   %d / 55 kW" % [s_a, s_b, s_c, kw]
 		boiler_label.modulate = Color(1.0, 0.88, 0.52, 1.0)
@@ -672,6 +779,10 @@ func show_dialogue(data: Dictionary) -> void:
 	_pending_clue_summary = str(data.get("clue_summary", _pending_clue_id))
 	_line_index = 0
 	dialogue_panel.visible = true
+	if inv_panel:
+		inv_panel.visible = false
+	if inv_hint_label:
+		inv_hint_label.visible = false
 	_start_current_line()
 
 	if _pending_clue_id != "" and _active_lines.size() == 1:
@@ -772,6 +883,7 @@ func _close_dialogue() -> void:
 	if _active_npc and _active_npc.has_method("stop_talking"):
 		_active_npc.stop_talking()
 	_active_npc = null
+	_refresh_inventory()
 	if _trigger_ending_after_close:
 		_trigger_ending_after_close = false
 		_show_ending_screen()

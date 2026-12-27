@@ -22,6 +22,25 @@ var tutorial_look_done: bool = false
 var tutorial_talk_done: bool = false
 var act1_ending_shown: bool = false
 
+# Ghost Case-style Inventory & Place-on-Object Puzzle State
+var inventory: Array[String] = []
+var items_ever_picked: Dictionary = {}
+var selected_item: String = ""
+
+var boiler_door_unlocked: bool = false
+var intercom_sd_inserted: bool = false
+var relay_seal_cut: bool = false
+var relay_b_fuse_installed: bool = false
+var hatch_wheel_attached: bool = false
+
+const ITEM_DEFS := {
+	"brass_key": {"name": "Brass Key", "icon": "res://assets/art/items/brass_key.png"},
+	"sd_card": {"name": "SD Card", "icon": "res://assets/art/items/sd_card.png"},
+	"fuse_35a": {"name": "35A Fuse", "icon": "res://assets/art/items/fuse_35a.png"},
+	"wire_cutters": {"name": "Cutters", "icon": "res://assets/art/items/wire_cutters.png"},
+	"valve_wheel": {"name": "Valve Wheel", "icon": "res://assets/art/items/valve_wheel.png"},
+}
+
 # Per-room clue catalog (18 total) with spoiler-free hints for Notes
 const ROOM_CLUE_INFO := {
 	"LOBBY": [
@@ -87,6 +106,8 @@ signal clue_added(clue_id: String, summary: String)
 signal boiler_relays_changed()
 signal settings_changed()
 signal tutorial_updated()
+signal inventory_changed()
+signal selection_changed()
 
 var _sfx_player: AudioStreamPlayer = null
 
@@ -134,6 +155,46 @@ func play_relay_sfx(unlocked: bool = false) -> void:
 	else:
 		play_tone(210.0, 145.0, 0.09, 0.30)
 
+func play_use_sfx() -> void:
+	play_tone(440.0, 659.25, 0.24, 0.38)
+
+func play_error_sfx() -> void:
+	play_tone(175.0, 125.0, 0.14, 0.30)
+
+func add_item(item_id: String) -> bool:
+	if item_id == "" or not ITEM_DEFS.has(item_id) or items_ever_picked.has(item_id):
+		return false
+	items_ever_picked[item_id] = true
+	inventory.append(item_id)
+	play_clue_sfx()
+	emit_signal("inventory_changed")
+	return true
+
+func has_item(item_id: String) -> bool:
+	return inventory.has(item_id)
+
+func consume_item(item_id: String) -> void:
+	var idx := inventory.find(item_id)
+	if idx != -1:
+		inventory.remove_at(idx)
+	if selected_item == item_id:
+		selected_item = ""
+		emit_signal("selection_changed")
+	emit_signal("inventory_changed")
+
+func select_item(item_id: String) -> void:
+	if item_id == "" or selected_item == item_id:
+		selected_item = ""
+	elif inventory.has(item_id):
+		selected_item = item_id
+		play_tone(660.0, 740.0, 0.07, 0.20)
+	emit_signal("selection_changed")
+
+func get_item_name(item_id: String) -> String:
+	if ITEM_DEFS.has(item_id):
+		return str(ITEM_DEFS[item_id]["name"])
+	return item_id
+
 func mark_tutorial(step: String) -> void:
 	var changed := false
 	if step == "walk" and not tutorial_walk_done:
@@ -173,8 +234,18 @@ func reset_game() -> void:
 	tutorial_look_done = false
 	tutorial_talk_done = false
 	act1_ending_shown = false
+	inventory.clear()
+	items_ever_picked.clear()
+	selected_item = ""
+	boiler_door_unlocked = false
+	intercom_sd_inserted = false
+	relay_seal_cut = false
+	relay_b_fuse_installed = false
+	hatch_wheel_attached = false
 	emit_signal("boiler_relays_changed")
 	emit_signal("tutorial_updated")
+	emit_signal("inventory_changed")
+	emit_signal("selection_changed")
 
 func is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS"

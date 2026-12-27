@@ -32,6 +32,7 @@ func setup(room_title: String) -> void:
 
 	GameState.clue_added.connect(func(_id: String, _sum: String) -> void: _refresh_state())
 	GameState.boiler_relays_changed.connect(_refresh_state)
+	GameState.inventory_changed.connect(_refresh_state)
 
 func _make_sign(text: String, pos: Vector3, col: Color, font_sz: int = 40, px: float = 0.0042) -> Label3D:
 	var lbl := Label3D.new()
@@ -128,27 +129,27 @@ func _pick_goal_node(interactables: Node) -> Node3D:
 	if _room_key == "LOBBY":
 		if not GameState.clues_found.has("nadia_warning"):
 			return interactables.get_node_or_null("NadiaNPC") as Node3D
-		if not GameState.clues_found.has("guest_ledger"):
+		if not GameState.items_ever_picked.has("brass_key"):
 			return interactables.get_node_or_null("GuestLedger") as Node3D
-		if not GameState.clues_found.has("lobby_clock"):
-			return interactables.get_node_or_null("LobbyClock") as Node3D
-		if not GameState.clues_found.has("snow_report"):
+		if not GameState.items_ever_picked.has("fuse_35a"):
 			return interactables.get_node_or_null("LoungeDoor") as Node3D
 		return interactables.get_node_or_null("BasementDoor") as Node3D
 	elif _room_key == "LOUNGE":
-		if not GameState.clues_found.has("snow_report"):
-			return interactables.get_node_or_null("SurveyBinder") as Node3D
-		if not GameState.clues_found.has("camera_sd"):
+		if not GameState.items_ever_picked.has("sd_card"):
 			return interactables.get_node_or_null("ElenaNPC") as Node3D
-		if not GameState.clues_found.has("lind_alibi"):
-			return interactables.get_node_or_null("HenrikLindNPC") as Node3D
+		if not GameState.intercom_sd_inserted:
+			return interactables.get_node_or_null("IntercomBox") as Node3D
+		if not GameState.items_ever_picked.has("fuse_35a"):
+			return interactables.get_node_or_null("LindSatchel") as Node3D
 		return interactables.get_node_or_null("LobbyReturnDoor") as Node3D
 	elif _room_key == "BOILER":
-		if not GameState.clues_found.has("soren_confession"):
-			return interactables.get_node_or_null("SorenNPC") as Node3D
-		if not GameState.boiler_power_balanced:
+		if not GameState.items_ever_picked.has("wire_cutters"):
+			return interactables.get_node_or_null("WireCutters") as Node3D
+		if not GameState.relay_seal_cut or not GameState.relay_b_fuse_installed or not GameState.boiler_power_balanced:
 			return interactables.get_node_or_null("RelayB") as Node3D
-		if not GameState.clues_found.has("hatch_opened"):
+		if not GameState.items_ever_picked.has("valve_wheel"):
+			return interactables.get_node_or_null("DieselGenerator") as Node3D
+		if not GameState.hatch_wheel_attached:
 			return interactables.get_node_or_null("ShaftHatch") as Node3D
 	return null
 
@@ -158,11 +159,35 @@ func _refresh_state() -> void:
 		var show: bool = (cid == "") or (not GameState.clues_found.has(cid))
 		(b["node"] as Label3D).visible = show
 
+	if _door_labels.has("BasementDoor"):
+		var bl: Label3D = _door_labels["BasementDoor"] as Label3D
+		if GameState.boiler_door_unlocked:
+			bl.text = "BOILER ROOM →"
+			bl.modulate = Color(0.56, 0.96, 1.0, 0.96)
+		else:
+			bl.text = "BOILER ROOM (LOCKED · KEY)"
+			bl.modulate = Color(1.0, 0.72, 0.36, 0.96)
+
+	if _door_labels.has("RelayB"):
+		var rl: Label3D = _door_labels["RelayB"] as Label3D
+		if not GameState.relay_seal_cut:
+			rl.text = "SEALED · USE CUTTERS"
+			rl.modulate = Color(1.0, 0.52, 0.36, 0.98)
+		elif not GameState.relay_b_fuse_installed:
+			rl.text = "RELAY B · NEEDS 35A FUSE"
+			rl.modulate = Color(1.0, 0.76, 0.34, 0.98)
+		else:
+			rl.text = "BREAKER PANEL (55 kW)"
+			rl.modulate = Color(0.60, 0.98, 0.66, 0.98)
+
 	if _door_labels.has("ShaftHatch"):
 		var hl: Label3D = _door_labels["ShaftHatch"] as Label3D
-		if GameState.boiler_power_balanced:
-			hl.text = "★ OPEN HATCH (UNLOCKED)"
+		if GameState.boiler_power_balanced and GameState.hatch_wheel_attached:
+			hl.text = "★ HATCH OPEN"
 			hl.modulate = Color(0.35, 1.0, 0.56, 0.98)
+		elif GameState.boiler_power_balanced:
+			hl.text = "★ NEEDS VALVE WHEEL"
+			hl.modulate = Color(0.98, 0.92, 0.34, 0.98)
 		else:
 			hl.text = "LOCKED HATCH · %d / 55 kW" % GameState.get_boiler_kw()
 			hl.modulate = Color(1.0, 0.45, 0.38, 0.96)

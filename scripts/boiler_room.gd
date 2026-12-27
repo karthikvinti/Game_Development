@@ -49,13 +49,21 @@ func _sync_puzzle_visuals() -> void:
 		hatch_light.light_energy = 2.8 if solved else 1.8
 
 	if hatch_node:
-		if solved:
-			hatch_node.display_name = "Lower Shaft Hatch (UNLOCKED)"
-			hatch_node.dialogue_text = "The magnetic seal is green! Grease smears the heavy locking wheel—it spins open with a metallic groan, revealing rungs descending into Maya's sealed monitoring shaft."
+		if solved and GameState.hatch_wheel_attached:
+			hatch_node.display_name = "Lower Shaft Hatch (OPEN)"
+			hatch_node.prompt_verb = "Inspect"
+			hatch_node.dialogue_text = "The heavy hatch hangs open, revealing rungs descending into Maya's sealed monitoring shaft."
 			hatch_node.grants_clue_id = "hatch_opened"
 			hatch_node.clue_summary = "Opened the Lower Shaft Hatch; grease marks confirm recent use."
+		elif solved:
+			hatch_node.display_name = "Lower Shaft Hatch (NEEDS WHEEL)"
+			hatch_node.prompt_verb = "Use Wheel"
+			hatch_node.dialogue_text = "The mag-lock is green (55 kW), but the Iron Valve Wheel is missing!"
+			hatch_node.grants_clue_id = "hatch_grease"
+			hatch_node.clue_summary = "Hidden Lower Shaft Hatch is unlocked at 55 kW load; missing its Iron Valve Wheel."
 		else:
 			hatch_node.display_name = "Lower Shaft Hatch (LOCKED)"
+			hatch_node.prompt_verb = "Inspect"
 			hatch_node.dialogue_text = "A heavy riveted bulkhead hatch hidden behind the boiler pipes. The red lock light glows dimly—balance the East-wall breaker panel to exactly 55 kW to release the mag-lock."
 
 func _process(delta: float) -> void:

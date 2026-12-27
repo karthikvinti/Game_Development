@@ -208,6 +208,9 @@ func interact() -> Dictionary:
 			lines.append(l)
 	else:
 		lines.append(dialogue_text)
+	if name == "ElenaNPC" and not GameState.items_ever_picked.has("sd_card"):
+		GameState.add_item("sd_card")
+		lines.append("[ITEM RECEIVED: Camera SD Card — Select it in your Inventory & insert it into the PA Intercom in this room!]")
 	start_talking(5.0)
 	return {
 		"speaker": speaker,

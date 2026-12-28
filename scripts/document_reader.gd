@@ -97,13 +97,13 @@ const DOCS := {
 }
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
 	# Soft dimmed backdrop
 	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.02, 0.03, 0.06, 0.72)
 	bg.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and not _is_closing:
@@ -118,10 +118,10 @@ func _ready() -> void:
 	_card.anchor_right = 0.5
 	_card.anchor_bottom = 0.5
 	_card.offset_left = -350.0
-	_card.offset_top = -225.0
+	_card.offset_top = -210.0
 	_card.offset_right = 350.0
-	_card.offset_bottom = 225.0
-	_card.pivot_offset = Vector2(350.0, 225.0)
+	_card.offset_bottom = 210.0
+	_card.pivot_offset = Vector2(350.0, 210.0)
 	add_child(_card)
 
 	var margin := MarginContainer.new()
@@ -150,11 +150,17 @@ func _ready() -> void:
 	header.add_child(_stamp_lbl)
 	vbox.add_child(header)
 
-	# Open 2-page spread
+	# Open 2-page spread inside a ScrollContainer so height NEVER overflows mobile screens!
+	var doc_scroll := ScrollContainer.new()
+	doc_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	doc_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(doc_scroll)
+
 	var spread := HBoxContainer.new()
+	spread.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spread.add_theme_constant_override("separation", 10)
-	vbox.add_child(spread)
+	doc_scroll.add_child(spread)
 
 	_left_panel = PanelContainer.new()
 	_left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

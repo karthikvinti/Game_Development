@@ -566,7 +566,7 @@ func _build_dynamic_ui() -> void:
 
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
-	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_rect.color = Color(0.02, 0.03, 0.05, 1.0)
 	add_child(fade_rect)

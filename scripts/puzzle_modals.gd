@@ -20,12 +20,12 @@ var _body_vbox: VBoxContainer
 var _is_open: bool = false
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.03, 0.06, 0.78)
 	dim.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
@@ -279,7 +279,7 @@ func _build_drawer() -> void:
 	board.custom_minimum_size = Vector2(580, 210)
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.16, 0.12, 0.09, 1.0)
 	board.add_child(bg)
 	_body_vbox.add_child(board)

@@ -28,7 +28,7 @@ var _last_count: int = 0
 var _suppressed: bool = false
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in GameState.ITEM_DEFS.keys():
 		var path := str(GameState.ITEM_DEFS[k]["icon"])
@@ -117,13 +117,13 @@ func _build_bar() -> void:
 
 func _build_inspect_modal() -> void:
 	_inspect_overlay = Control.new()
-	_inspect_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_inspect_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_inspect_overlay.visible = false
 	_inspect_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_inspect_overlay)
 
 	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.03, 0.06, 0.72)
 	dim.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
@@ -234,11 +234,11 @@ func refresh() -> void:
 		emit_signal("item_fly_requested", newest)
 	_last_count = count
 
-	var show_bar: bool = (count > 0) and (not _suppressed)
+	var show_bar: bool = not _suppressed
 	_bar_panel.visible = show_bar
 
 	var sel: String = GameState.selected_item
-	_action_row.visible = show_bar and (sel != "")
+	_action_row.visible = show_bar and (count > 0) and (sel != "")
 	if _action_row.visible:
 		if GameState.combine_mode:
 			_hint_lbl.text = "COMBINE %s + tap 2nd item!" % GameState.get_item_name(sel).to_upper()
@@ -247,6 +247,14 @@ func refresh() -> void:
 			_hint_lbl.text = "%s" % GameState.get_item_name(sel).to_upper()
 			_combine_btn.modulate = Color(1.0, 1.0, 1.0, 0.94)
 		_combine_btn.disabled = (count < 2)
+
+	if count == 0:
+		var empty_lbl := Label.new()
+		empty_lbl.text = "INVENTORY (0)  ·  Pick up keys & tools to use here"
+		empty_lbl.add_theme_font_size_override("font_size", 12)
+		empty_lbl.modulate = Color(0.84, 0.88, 0.94, 0.78)
+		_slots_hbox.add_child(empty_lbl)
+		return
 
 	for item_id in GameState.inventory:
 		var is_sel: bool = (sel == item_id)

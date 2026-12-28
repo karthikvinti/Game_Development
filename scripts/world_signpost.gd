@@ -20,6 +20,10 @@ func setup(room_title: String) -> void:
 		_room_key = "LOUNGE"
 	elif low.find("BOILER") != -1:
 		_room_key = "BOILER"
+	elif low.find("SHAFT") != -1:
+		_room_key = "SHAFT"
+	elif low.find("204") != -1:
+		_room_key = "ARCHIVE"
 
 	var interactables := get_parent().get_node_or_null("Interactables")
 	if interactables == null:
@@ -64,6 +68,16 @@ func _add_door_signs(interactables: Node) -> void:
 			["LobbyDoor", "↑ GRAND LOBBY", Vector3(0.0, 1.35, -0.35), Color(0.86, 0.94, 1.0, 0.95)],
 			["ShaftHatch", "LOCKED HATCH · 55 kW", Vector3(0.0, 1.05, 0.35), Color(1.0, 0.45, 0.38, 0.96)],
 			["RelayB", "BREAKER PANEL (55 kW)", Vector3(-0.35, 0.95, 0.0), Color(1.0, 0.86, 0.46, 0.96)],
+		]
+	elif _room_key == "SHAFT":
+		door_defs = [
+			["BoilerLadder", "↑ BOILER ROOM", Vector3(0.0, 1.45, -0.35), Color(0.86, 0.94, 1.0, 0.95)],
+			["Room204Door", "ROOM 204 (LOCKED · 204 KEY)", Vector3(0.0, 1.48, 0.35), Color(1.0, 0.62, 0.36, 0.96)],
+		]
+	elif _room_key == "ARCHIVE":
+		door_defs = [
+			["ShaftReturnDoor", "↑ LOWER SHAFT", Vector3(0.0, 1.45, -0.35), Color(0.86, 0.94, 1.0, 0.95)],
+			["FinalCaseBoard", "★ FINAL CASE BOARD", Vector3(0.35, 1.15, 0.0), Color(1.0, 0.86, 0.40, 0.98)],
 		]
 
 	for d in door_defs:
@@ -151,6 +165,31 @@ func _pick_goal_node(interactables: Node) -> Node3D:
 			return interactables.get_node_or_null("DieselGenerator") as Node3D
 		if not GameState.hatch_wheel_attached:
 			return interactables.get_node_or_null("ShaftHatch") as Node3D
+		return interactables.get_node_or_null("ShaftHatch") as Node3D
+	elif _room_key == "SHAFT":
+		if not GameState.items_ever_picked.has("torch_shell"):
+			return interactables.get_node_or_null("WinchMachinery") as Node3D
+		if not GameState.items_ever_picked.has("key_shaft"):
+			return interactables.get_node_or_null("JunctionPanel") as Node3D
+		if not GameState.items_ever_picked.has("uv_battery"):
+			return interactables.get_node_or_null("SupplyCrate") as Node3D
+		if not GameState.items_ever_picked.has("key_head"):
+			return interactables.get_node_or_null("HiddenCompartment") as Node3D
+		return interactables.get_node_or_null("Room204Door") as Node3D
+	elif _room_key == "ARCHIVE":
+		if not GameState.solved_puzzles.get("drawer", false):
+			return interactables.get_node_or_null("ArchiveDeskDrawer") as Node3D
+		if not GameState.solved_puzzles.get("safe", false):
+			return interactables.get_node_or_null("ArchiveSafe") as Node3D
+		if not GameState.solved_puzzles.get("cipher", false):
+			return interactables.get_node_or_null("CipherJournal") as Node3D
+		if not GameState.solved_puzzles.get("symbols", false):
+			return interactables.get_node_or_null("SymbolCabinet") as Node3D
+		if not GameState.solved_puzzles.get("radio", false):
+			return interactables.get_node_or_null("RadioTuner") as Node3D
+		if not GameState.solved_puzzles.get("audio", false):
+			return interactables.get_node_or_null("TapeDeck") as Node3D
+		return interactables.get_node_or_null("FinalCaseBoard") as Node3D
 	return null
 
 func _refresh_state() -> void:
@@ -180,10 +219,19 @@ func _refresh_state() -> void:
 			rl.text = "BREAKER PANEL (55 kW)"
 			rl.modulate = Color(0.60, 0.98, 0.66, 0.98)
 
+	if _door_labels.has("Room204Door"):
+		var r2: Label3D = _door_labels["Room204Door"] as Label3D
+		if bool(GameState.unlocked_locations.get("room_204", false)):
+			r2.text = "★ ROOM 204 RADIO ARCHIVE →"
+			r2.modulate = Color(0.42, 1.0, 0.72, 0.98)
+		else:
+			r2.text = "ROOM 204 (LOCKED · 204 KEY)"
+			r2.modulate = Color(1.0, 0.62, 0.36, 0.96)
+
 	if _door_labels.has("ShaftHatch"):
 		var hl: Label3D = _door_labels["ShaftHatch"] as Label3D
 		if GameState.boiler_power_balanced and GameState.hatch_wheel_attached:
-			hl.text = "★ HATCH OPEN"
+			hl.text = "★ ENTER LOWER SHAFT (ACT II)"
 			hl.modulate = Color(0.35, 1.0, 0.56, 0.98)
 		elif GameState.boiler_power_balanced:
 			hl.text = "★ NEEDS VALVE WHEEL"

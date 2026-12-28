@@ -29,7 +29,16 @@ func _ready() -> void:
 	_mat_off.emission_energy_multiplier = 4.0
 
 	GameState.boiler_relays_changed.connect(_sync_puzzle_visuals)
+	_ensure_from_shaft_spawn()
 	_sync_puzzle_visuals()
+
+func _ensure_from_shaft_spawn() -> void:
+	var sp := get_node_or_null("SpawnPoints")
+	if sp and sp.get_node_or_null("FromShaft") == null:
+		var m := Marker3D.new()
+		m.name = "FromShaft"
+		m.position = Vector3(3.35, 0.95, -3.2)
+		sp.add_child(m)
 
 func _sync_puzzle_visuals() -> void:
 	var names: Array[String] = ["RelayA", "RelayB", "RelayC"]
@@ -54,9 +63,11 @@ func _sync_puzzle_visuals() -> void:
 
 	if hatch_node:
 		if solved and GameState.hatch_wheel_attached:
-			hatch_node.display_name = "Lower Shaft Hatch (OPEN)"
-			hatch_node.prompt_verb = "Inspect"
-			hatch_node.dialogue_text = "The heavy hatch hangs open, revealing rungs descending into Maya's sealed monitoring shaft."
+			hatch_node.display_name = "Lower Shaft (Act II)"
+			hatch_node.prompt_verb = "Enter"
+			hatch_node.target_scene = "res://scenes/lower_shaft.tscn"
+			hatch_node.target_spawn = "FromBoiler"
+			hatch_node.dialogue_text = "The heavy hatch hangs open, revealing rungs descending into the Lower Shaft."
 			hatch_node.grants_clue_id = "hatch_opened"
 			hatch_node.clue_summary = "Opened the Lower Shaft Hatch; grease marks confirm recent use."
 		elif solved:

@@ -44,6 +44,13 @@ static func swing_door_open(door: Node3D, on_done: Callable) -> void:
 					parts.append(n)
 			hinge_local = Vector3(0.0, 0.0, -0.72)
 			swing_angle_y = 1.32
+		elif door.name == "Room204Door":
+			for nm in ["DoorMesh", "Handle"]:
+				var n := door.get_node_or_null(nm) as Node3D
+				if n:
+					parts.append(n)
+			hinge_local = Vector3(0.67, 0.0, 0.0)
+			swing_angle_y = -1.32
 
 		if not parts.is_empty():
 			pivot = Node3D.new()

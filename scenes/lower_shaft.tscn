@@ -1,0 +1,376 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/lower_shaft.gd" id="1_shaft"]
+[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/interactable.gd" id="3_interact"]
+[ext_resource type="Script" path="res://scripts/lobby_hud.gd" id="5_hud"]
+
+[sub_resource type="Environment" id="Env_shaft"]
+background_mode = 1
+background_color = Color(0.03, 0.04, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.28, 0.34, 0.42, 1)
+ambient_light_energy = 0.72
+fog_enabled = true
+fog_light_color = Color(0.05, 0.07, 0.1, 1)
+fog_density = 0.035
+
+[sub_resource type="StandardMaterial3D" id="Mat_concrete"]
+albedo_color = Color(0.2, 0.22, 0.25, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.14, 0.15, 0.17, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_rust"]
+albedo_color = Color(0.36, 0.22, 0.16, 1)
+metallic = 0.5
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Mat_steel"]
+albedo_color = Color(0.32, 0.36, 0.4, 1)
+metallic = 0.72
+roughness = 0.46
+
+[sub_resource type="StandardMaterial3D" id="Mat_teal_door"]
+albedo_color = Color(0.16, 0.34, 0.36, 1)
+metallic = 0.45
+roughness = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood_crate"]
+albedo_color = Color(0.38, 0.28, 0.18, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Mat_paper"]
+albedo_color = Color(0.9, 0.85, 0.72, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_lamp_emit"]
+albedo_color = Color(1, 0.84, 0.56, 1)
+emission_enabled = true
+emission = Color(1, 0.74, 0.38, 1)
+emission_energy_multiplier = 3.2
+
+[sub_resource type="BoxShape3D" id="Shape_player"]
+size = Vector3(0.65, 1.8, 0.65)
+
+[sub_resource type="BoxShape3D" id="Shape_small"]
+size = Vector3(1.1, 1.0, 1.1)
+
+[sub_resource type="BoxShape3D" id="Shape_door"]
+size = Vector3(1.6, 2.5, 0.6)
+
+[sub_resource type="CapsuleShape3D" id="Cap_p"]
+radius = 0.32
+height = 1.16
+
+[node name="LowerShaft" type="Node3D"]
+script = ExtResource("1_shaft")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_shaft")
+
+[node name="RoomGeometry" type="Node3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+use_collision = true
+size = Vector3(12, 0.2, 10)
+material = SubResource("Mat_floor")
+
+[node name="Ceiling" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.1, 0)
+size = Vector3(12, 0.2, 10)
+material = SubResource("Mat_concrete")
+
+[node name="WallNorth" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -5)
+use_collision = true
+size = Vector3(12, 4, 0.25)
+material = SubResource("Mat_concrete")
+
+[node name="WallSouth" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 5)
+use_collision = true
+size = Vector3(12, 4, 0.25)
+material = SubResource("Mat_concrete")
+
+[node name="WallWest" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2, 0)
+use_collision = true
+size = Vector3(0.25, 4, 10)
+material = SubResource("Mat_concrete")
+
+[node name="WallEast" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, 0)
+use_collision = true
+size = Vector3(0.25, 4, 10)
+material = SubResource("Mat_concrete")
+
+[node name="PipeTop1" type="CSGCylinder3D" parent="RoomGeometry"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 3.45, -4.4)
+radius = 0.18
+height = 11.6
+material = SubResource("Mat_rust")
+
+[node name="PipeTop2" type="CSGCylinder3D" parent="RoomGeometry"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 3.35, 3.9)
+radius = 0.14
+height = 11.6
+material = SubResource("Mat_steel")
+
+[node name="WorkBench" type="CSGBox3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -0.4)
+use_collision = true
+size = Vector3(1.8, 0.9, 0.95)
+material = SubResource("Mat_rust")
+
+[node name="LampBulb" type="CSGSphere3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, 0)
+radius = 0.18
+material = SubResource("Mat_lamp_emit")
+
+[node name="SteamParticles" type="CPUParticles3D" parent="RoomGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.8, -3.5)
+amount = 24
+lifetime = 2.6
+direction = Vector3(0.4, -1, 0.2)
+spread = 28.0
+initial_velocity_min = 0.4
+initial_velocity_max = 0.9
+gravity = Vector3(0, -0.1, 0)
+
+[node name="Lighting" type="Node3D" parent="."]
+
+[node name="WorkLamp" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+light_color = Color(1, 0.8, 0.52, 1)
+light_energy = 2.55
+omni_range = 14.0
+
+[node name="Door204Light" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, -4.1)
+light_color = Color(0.96, 0.34, 0.24, 1)
+light_energy = 1.9
+omni_range = 7.0
+
+[node name="ShaftCoolFill" type="OmniLight3D" parent="Lighting"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.2, 2.0)
+light_color = Color(0.48, 0.72, 0.95, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="WinchMachinery" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.85, 0.75, -1.65)
+script = ExtResource("3_interact")
+display_name = "Broken Winch Machinery"
+prompt_verb = "Inspect"
+dialogue_text = "A snapped cable drum sits jammed beneath fresh grease and orange fibers. Tucked inside the gearbox frame is an empty violet UV lamp casing."
+grants_clue_id = "shaft_winch"
+clue_summary = "Snapped winch drum matches the wire cutters' steel flecks & orange fiber."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/WinchMachinery"]
+shape = SubResource("Shape_small")
+
+[node name="Base" type="CSGBox3D" parent="Interactables/WinchMachinery"]
+use_collision = true
+size = Vector3(1.25, 1.0, 1.1)
+material = SubResource("Mat_rust")
+
+[node name="Drum" type="CSGCylinder3D" parent="Interactables/WinchMachinery"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0, 0.55, 0)
+radius = 0.42
+height = 0.85
+material = SubResource("Mat_steel")
+
+[node name="JunctionPanel" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.45, 1.45, -0.8)
+script = ExtResource("3_interact")
+display_name = "Suspicious Splice Box"
+prompt_verb = "Inspect"
+dialogue_text = "Someone spliced a live power feed directly through the concrete wall into Room 204! Wedged behind the relay bar is the notched shaft of a broken teal key."
+grants_clue_id = "shaft_splice"
+clue_summary = "Illegal bypass cable runs from Lower Shaft straight into Room 204's radio desk."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/JunctionPanel"]
+shape = SubResource("Shape_small")
+
+[node name="Box" type="CSGBox3D" parent="Interactables/JunctionPanel"]
+size = Vector3(0.32, 0.95, 0.85)
+material = SubResource("Mat_steel")
+
+[node name="SupplyCrate" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.55, 2.2)
+script = ExtResource("3_interact")
+display_name = "Maya's Equipment Crate"
+prompt_verb = "Search"
+dialogue_text = "Waterproof crate stenciled 'M. RAO — FIELD UNIT'. Inside: a charged violet UV battery cell and the first half of a torn 22:18 tape reel!"
+grants_clue_id = "maya_coat_note"
+clue_summary = "Maya left a UV battery cell & torn Tape A inside her shaft crate."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/SupplyCrate"]
+shape = SubResource("Shape_small")
+
+[node name="Crate" type="CSGBox3D" parent="Interactables/SupplyCrate"]
+use_collision = true
+size = Vector3(1.15, 0.82, 0.95)
+material = SubResource("Mat_wood_crate")
+
+[node name="HiddenCompartment" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.35, 1.15, 2.65)
+script = ExtResource("3_interact")
+display_name = "Loose Wall Panel"
+prompt_verb = "Open"
+dialogue_text = "A hollow steel plate clicks aside behind the drainpipe! Tucked inside is the bow of a broken key stamped '204'. Combine it with the Key Shaft!"
+grants_clue_id = "shaft_stash"
+clue_summary = "Secret pipe compartment held the broken head of the Room 204 security key."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/HiddenCompartment"]
+shape = SubResource("Shape_small")
+
+[node name="Plate" type="CSGBox3D" parent="Interactables/HiddenCompartment"]
+size = Vector3(0.65, 0.62, 0.16)
+material = SubResource("Mat_rust")
+
+[node name="ShaftLogbook" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, -0.4)
+script = ExtResource("3_interact")
+display_name = "Underground Logbook"
+prompt_verb = "Read"
+dialogue_text = "Water-stained maintenance log from the night of the whiteout. Maya's final entry points straight behind the teal door to Room 204."
+grants_clue_id = "shaft_logbook"
+clue_summary = "Shaft log confirms Maya descended voluntarily at 22:12 to protect the archive."
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/ShaftLogbook"]
+shape = SubResource("Shape_small")
+
+[node name="Book" type="CSGBox3D" parent="Interactables/ShaftLogbook"]
+size = Vector3(0.46, 0.06, 0.34)
+material = SubResource("Mat_paper")
+
+[node name="Room204Door" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -4.75)
+script = ExtResource("3_interact")
+display_name = "Room 204 Door (LOCKED)"
+prompt_verb = "Unlock"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/Room204Door"]
+shape = SubResource("Shape_door")
+
+[node name="DoorMesh" type="CSGBox3D" parent="Interactables/Room204Door"]
+size = Vector3(1.35, 2.5, 0.16)
+material = SubResource("Mat_teal_door")
+
+[node name="Handle" type="CSGBox3D" parent="Interactables/Room204Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.05, 0.12)
+size = Vector3(0.08, 0.22, 0.08)
+material = SubResource("Mat_lamp_emit")
+
+[node name="BoilerLadder" type="StaticBody3D" parent="Interactables"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 4.75)
+script = ExtResource("3_interact")
+display_name = "Boiler Room Ladder"
+prompt_verb = "Climb"
+target_scene = "res://scenes/boiler_room.tscn"
+target_spawn = "FromShaft"
+
+[node name="Col" type="CollisionShape3D" parent="Interactables/BoilerLadder"]
+shape = SubResource("Shape_door")
+
+[node name="LadderMesh" type="CSGBox3D" parent="Interactables/BoilerLadder"]
+size = Vector3(0.95, 2.5, 0.16)
+material = SubResource("Mat_steel")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="FromBoiler" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 3.4)
+
+[node name="FromArchive" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -3.2)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 3.4)
+script = ExtResource("2_player")
+
+[node name="Col" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Cap_p")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+fov = 68.0
+
+[node name="Flashlight" type="SpotLight3D" parent="Player/Head"]
+visible = false
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 3.2
+spot_range = 14.0
+spot_angle = 36.0
+
+[node name="InteractRay" type="RayCast3D" parent="Player/Head"]
+target_position = Vector3(0, 0, -5.2)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+room_title = "LOWER SHAFT"
+room_subtitle = "Act II · Underground Tunnel"
+
+[node name="ClueCounter" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 200.0
+offset_bottom = 42.0
+text = "CLUES: 0"
+
+[node name="PromptLabel" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -164.0
+offset_right = 260.0
+offset_bottom = -134.0
+horizontal_alignment = 1
+
+[node name="DialoguePanel" type="PanelContainer" parent="HUD"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -128.0
+offset_right = 360.0
+offset_bottom = -16.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/DialoguePanel"]
+layout_mode = 2
+
+[node name="SpeakerLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
+layout_mode = 2
+text = "TOBI"
+
+[node name="TextLabel" type="Label" parent="HUD/DialoguePanel/VBox"]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="ControlsHint" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -28.0
+offset_right = -20.0
+offset_bottom = -8.0
+horizontal_alignment = 2

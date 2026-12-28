@@ -269,6 +269,14 @@ func _is_ui_blocking() -> bool:
 		return true
 	if hud.has_method("is_doc_open") and hud.is_doc_open():
 		return true
+	if hud.has_method("is_item_inspect_open") and hud.is_item_inspect_open():
+		return true
+	if hud.has_method("is_puzzle_open") and hud.is_puzzle_open():
+		return true
+	if hud.has_method("is_clue_board_open") and hud.is_clue_board_open():
+		return true
+	if hud.has_method("is_accusation_open") and hud.is_accusation_open():
+		return true
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:

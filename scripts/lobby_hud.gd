@@ -65,6 +65,10 @@ var _item_icons: Dictionary = {}
 var _last_inv_count: int = 0
 var _doc_reader: Control = null
 var _pending_doc_key: String = ""
+var _inv_ui: InventoryPanel = null
+var _puzzle_ui: PuzzleModals = null
+var _clue_board_ui: ClueBoard = null
+var _accusation_ui: AccusationPanel = null
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -95,8 +99,6 @@ func _ready() -> void:
 		_update_clue_label()
 		_update_objective()
 	)
-	GameState.inventory_changed.connect(_refresh_inventory)
-	GameState.selection_changed.connect(_refresh_inventory)
 	_show_room_banner()
 	_fade_in()
 
@@ -420,6 +422,17 @@ func _build_dynamic_ui() -> void:
 	)
 	nb_top.add_child(tab_suspects)
 
+	var tab_board := Button.new()
+	tab_board.text = "Clue Board"
+	tab_board.focus_mode = Control.FOCUS_NONE
+	tab_board.modulate = Color(1.0, 0.88, 0.45, 1.0)
+	tab_board.pressed.connect(func() -> void:
+		notebook_panel.visible = false
+		if _clue_board_ui:
+			_clue_board_ui.open_board()
+	)
+	nb_top.add_child(tab_board)
+
 	var nb_close := Button.new()
 	nb_close.text = "Close"
 	nb_close.focus_mode = Control.FOCUS_NONE
@@ -507,6 +520,50 @@ func _build_dynamic_ui() -> void:
 		_doc_reader.closed.connect(_on_doc_closed)
 		add_child(_doc_reader)
 
+	var pz_script: Script = load("res://scripts/puzzle_modals.gd")
+	if pz_script:
+		_puzzle_ui = pz_script.new()
+		_puzzle_ui.name = "PuzzleModals"
+		_puzzle_ui.puzzle_solved.connect(func(_pid: String, msg: String) -> void:
+			if toast_label:
+				toast_label.text = msg
+				toast_label.modulate.a = 1.0
+				toast_timer = 4.6
+			_update_clue_label()
+			_update_objective()
+		)
+		_puzzle_ui.closed.connect(func() -> void:
+			if _inv_ui:
+				_inv_ui.set_suppressed(false)
+		)
+		add_child(_puzzle_ui)
+
+	var cb_script: Script = load("res://scripts/clue_board.gd")
+	if cb_script:
+		_clue_board_ui = cb_script.new()
+		_clue_board_ui.name = "ClueBoard"
+		_clue_board_ui.connection_made.connect(func(_id: String, title: String) -> void:
+			if toast_label:
+				toast_label.text = title
+				toast_label.modulate.a = 1.0
+				toast_timer = 4.6
+		)
+		_clue_board_ui.accuse_requested.connect(func() -> void:
+			if _accusation_ui:
+				_accusation_ui.open_panel()
+		)
+		add_child(_clue_board_ui)
+
+	var ac_script: Script = load("res://scripts/accusation_panel.gd")
+	if ac_script:
+		_accusation_ui = ac_script.new()
+		_accusation_ui.name = "AccusationPanel"
+		_accusation_ui.replay_requested.connect(func() -> void:
+			GameState.reset_game()
+			transition_to_scene("res://scenes/intro.tscn")
+		)
+		add_child(_accusation_ui)
+
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -516,82 +573,30 @@ func _build_dynamic_ui() -> void:
 
 func _build_inventory_bar() -> void:
 	for k in GameState.ITEM_DEFS.keys():
-		_item_icons[k] = load(str(GameState.ITEM_DEFS[k]["icon"]))
-
-	var holder := VBoxContainer.new()
-	holder.anchor_left = 0.5
-	holder.anchor_right = 0.5
-	holder.anchor_top = 1.0
-	holder.anchor_bottom = 1.0
-	holder.offset_left = -220.0
-	holder.offset_right = 220.0
-	holder.offset_top = -126.0
-	holder.offset_bottom = -14.0
-	holder.alignment = BoxContainer.ALIGNMENT_END
-	holder.add_theme_constant_override("separation", 4)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	inv_hint_label = Label.new()
-	inv_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inv_hint_label.add_theme_font_size_override("font_size", 12)
-	inv_hint_label.modulate = Color(1.0, 0.88, 0.42, 0.98)
-	inv_hint_label.visible = false
-	holder.add_child(inv_hint_label)
-
-	inv_panel = PanelContainer.new()
-	inv_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	inv_panel.add_theme_stylebox_override("panel", _make_pill_style(Color(0.05, 0.07, 0.11, 0.82), Color(0.75, 0.66, 0.44, 0.65), 14))
-	inv_hbox = HBoxContainer.new()
-	inv_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	inv_hbox.add_theme_constant_override("separation", 8)
-	inv_panel.add_child(inv_hbox)
-	holder.add_child(inv_panel)
-	add_child(holder)
-	_refresh_inventory()
+		var p := str(GameState.ITEM_DEFS[k]["icon"])
+		if ResourceLoader.exists(p):
+			_item_icons[k] = load(p)
+	var script: Script = load("res://scripts/inventory_panel.gd")
+	if script:
+		_inv_ui = script.new()
+		_inv_ui.name = "InventoryPanel"
+		_inv_ui.item_fly_requested.connect(_play_item_pickup_anim)
+		_inv_ui.toast_requested.connect(func(msg: String) -> void:
+			if toast_label:
+				toast_label.text = msg
+				toast_label.modulate.a = 1.0
+				toast_timer = 4.2
+			_update_objective()
+		)
+		add_child(_inv_ui)
 
 func _refresh_inventory() -> void:
-	if not inv_panel or not inv_hbox:
-		return
-	for ch in inv_hbox.get_children():
-		ch.queue_free()
-
-	var cur_count: int = GameState.inventory.size()
-	if cur_count > _last_inv_count and cur_count > 0:
-		var newest: String = GameState.inventory[cur_count - 1]
-		if toast_label:
-			toast_label.text = "ITEM ADDED: %s (tap slot to use!)" % GameState.get_item_name(newest)
-			toast_label.modulate.a = 1.0
-			toast_timer = 4.5
-		_play_item_pickup_anim(newest)
-	_last_inv_count = cur_count
-
-	inv_panel.visible = (cur_count > 0) and (not dialogue_panel.visible)
-	if GameState.selected_item != "" and inv_panel.visible:
-		inv_hint_label.text = "SELECTED: %s  ·  Tap matching object to use" % GameState.get_item_name(GameState.selected_item).to_upper()
-		inv_hint_label.visible = true
-	else:
-		inv_hint_label.visible = false
-
-	for item_id in GameState.inventory:
-		var is_sel: bool = (GameState.selected_item == item_id)
-		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(78, 72)
-		slot.focus_mode = Control.FOCUS_NONE
-		slot.text = GameState.get_item_name(item_id)
-		slot.icon = _item_icons.get(item_id, null)
-		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		slot.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		slot.expand_icon = true
-		slot.add_theme_font_size_override("font_size", 10)
-		var border_col := Color(1.0, 0.85, 0.28, 1.0) if is_sel else Color(0.50, 0.56, 0.66, 0.65)
-		var bg_col := Color(0.24, 0.20, 0.08, 0.94) if is_sel else Color(0.09, 0.12, 0.18, 0.88)
-		slot.add_theme_stylebox_override("normal", _make_pill_style(bg_col, border_col, 10))
-		slot.add_theme_stylebox_override("hover", _make_pill_style(bg_col.lightened(0.1), border_col, 10))
-		slot.add_theme_stylebox_override("pressed", _make_pill_style(bg_col.lightened(0.15), border_col, 10))
-		var id_copy: String = item_id
-		slot.pressed.connect(func() -> void: GameState.select_item(id_copy))
-		inv_hbox.add_child(slot)
+	if _inv_ui:
+		_inv_ui.set_suppressed(dialogue_panel.visible)
 	_update_objective()
+
+func is_item_inspect_open() -> bool:
+	return _inv_ui != null and _inv_ui.is_inspect_open()
 
 func _play_item_pickup_anim(item_id: String) -> void:
 	var tex: Texture2D = _item_icons.get(item_id, null)
@@ -623,6 +628,15 @@ func _play_item_pickup_anim(item_id: String) -> void:
 func is_doc_open() -> bool:
 	return _doc_reader != null and _doc_reader.has_method("is_doc_open") and _doc_reader.is_doc_open()
 
+func is_puzzle_open() -> bool:
+	return _puzzle_ui != null and _puzzle_ui.is_puzzle_open()
+
+func is_clue_board_open() -> bool:
+	return _clue_board_ui != null and _clue_board_ui.is_board_open()
+
+func is_accusation_open() -> bool:
+	return _accusation_ui != null and _accusation_ui.is_panel_open()
+
 func _on_doc_closed() -> void:
 	_commit_pending_clue()
 	_refresh_inventory()
@@ -632,8 +646,8 @@ func set_inspect_mode_ui(active: bool, angle_name: String = "") -> void:
 		pad_anchor.visible = not active
 	if act_anchor:
 		act_anchor.visible = not active
-	if inv_panel:
-		inv_panel.visible = (not active) and (GameState.inventory.size() > 0) and (not dialogue_panel.visible)
+	if _inv_ui:
+		_inv_ui.set_suppressed(active or dialogue_panel.visible)
 	if active and dialogue_panel.visible:
 		_close_dialogue()
 	if angle_name != "" and toast_label:
@@ -686,7 +700,35 @@ func _update_objective() -> void:
 		elif not GameState.hatch_wheel_attached:
 			objective_label.text = "Select Valve Wheel & open Lower Shaft Hatch!"
 		else:
-			objective_label.text = "Act I Complete! Find remaining clues or replay"
+			objective_label.text = "Climb down the open Lower Shaft Hatch (Act II)!"
+	elif r.find("SHAFT") != -1:
+		if not GameState.items_ever_picked.has("torch_shell"):
+			objective_label.text = "Inspect Broken Winch for UV Lamp Shell"
+		elif not GameState.items_ever_picked.has("key_shaft"):
+			objective_label.text = "Inspect East Splice Box for broken Key Shaft"
+		elif not GameState.items_ever_picked.has("uv_battery"):
+			objective_label.text = "Search Maya's Equipment Crate (UV Cell + Tape A)"
+		elif not GameState.items_ever_picked.has("key_head"):
+			objective_label.text = "Open Loose Wall Panel for Key Head (204)"
+		elif not bool(GameState.unlocked_locations.get("room_204", false)):
+			objective_label.text = "Combine Key Shaft + Head → unlock Room 204 Door!"
+		else:
+			objective_label.text = "Enter Room 204 Radio Archive (North door)"
+	elif r.find("204") != -1:
+		if not GameState.solved_puzzles.get("drawer", false):
+			objective_label.text = "Search Archive Desk Drawer for 4 clues"
+		elif not GameState.solved_puzzles.get("safe", false):
+			objective_label.text = "Crack Archive Safe (2218) for Tape B"
+		elif not GameState.solved_puzzles.get("cipher", false):
+			objective_label.text = "Decode Coded Journal (use UV Lamp)"
+		elif not GameState.solved_puzzles.get("symbols", false):
+			objective_label.text = "Unlock Symbol Cabinet (Moon·Signal·Peak·Reel)"
+		elif not GameState.solved_puzzles.get("radio", false):
+			objective_label.text = "Tune Radio Tuner to 104.2 MHz"
+		elif not GameState.solved_puzzles.get("audio", false):
+			objective_label.text = "Combine Tape A+B → reconstruct on Tape Deck"
+		else:
+			objective_label.text = "Inspect Final Case Board to make your accusation!"
 	else:
 		objective_label.text = ""
 
@@ -694,15 +736,17 @@ func _update_objective() -> void:
 		var p_lob: Vector2i = GameState.get_room_clue_progress("LOBBY")
 		var p_lng: Vector2i = GameState.get_room_clue_progress("LOUNGE")
 		var p_blr: Vector2i = GameState.get_room_clue_progress("BOILER")
-		room_progress_label.text = "Lobby %d/%d  ·  Lounge %d/%d  ·  Boiler %d/%d" % [
-			p_lob.x, p_lob.y, p_lng.x, p_lng.y, p_blr.x, p_blr.y
+		var p_shf: Vector2i = GameState.get_room_clue_progress("SHAFT")
+		var p_arc: Vector2i = GameState.get_room_clue_progress("ARCHIVE")
+		room_progress_label.text = "Lobby %d/%d · Lounge %d/%d · Boiler %d/%d · Shaft %d/%d · 204 %d/%d" % [
+			p_lob.x, p_lob.y, p_lng.x, p_lng.y, p_blr.x, p_blr.y, p_shf.x, p_shf.y, p_arc.x, p_arc.y
 		]
 
 func _update_tutorial() -> void:
 	if not tutorial_panel or not tutorial_label:
 		return
 	var r := room_title.to_upper()
-	if r.find("BOILER") != -1:
+	if r.find("BOILER") != -1 or r.find("SHAFT") != -1 or r.find("204") != -1:
 		tutorial_panel.visible = false
 		return
 	if not GameState.tutorial_walk_done:
@@ -804,6 +848,15 @@ func is_dialogue_active() -> bool:
 	return dialogue_panel.visible
 
 func show_dialogue(data: Dictionary) -> void:
+	if data.get("open_accusation", false) and _accusation_ui:
+		if _inv_ui:
+			_inv_ui.set_suppressed(true)
+		_accusation_ui.open_panel()
+		return
+	if data.has("puzzle_id") and _puzzle_ui and _puzzle_ui.open_puzzle(str(data["puzzle_id"])):
+		if _inv_ui:
+			_inv_ui.set_suppressed(true)
+		return
 	if _active_npc and _active_npc != data.get("npc", null) and _active_npc.has_method("stop_talking"):
 		_active_npc.stop_talking()
 
@@ -827,17 +880,13 @@ func show_dialogue(data: Dictionary) -> void:
 
 	# Open books, binders, clipboards, stencil plaques & decoded SD log in close-up animated spread!
 	if _pending_doc_key != "" and _doc_reader and _doc_reader.open_doc(_pending_doc_key):
-		if inv_panel:
-			inv_panel.visible = false
-		if inv_hint_label:
-			inv_hint_label.visible = false
+		if _inv_ui:
+			_inv_ui.set_suppressed(true)
 		return
 
 	dialogue_panel.visible = true
-	if inv_panel:
-		inv_panel.visible = false
-	if inv_hint_label:
-		inv_hint_label.visible = false
+	if _inv_ui:
+		_inv_ui.set_suppressed(true)
 	_start_current_line()
 
 	if _pending_clue_id != "" and _active_lines.size() == 1:
@@ -992,14 +1041,26 @@ func _build_ending_panel() -> void:
 
 	var keep_btn := Button.new()
 	keep_btn.text = "Keep Exploring"
-	keep_btn.custom_minimum_size = Vector2(160, 42)
+	keep_btn.custom_minimum_size = Vector2(148, 42)
 	keep_btn.focus_mode = Control.FOCUS_NONE
 	keep_btn.pressed.connect(func() -> void: ending_panel.visible = false)
 	row.add_child(keep_btn)
 
+	var act2_btn := Button.new()
+	act2_btn.text = "Lower Shaft (Act II) ▸"
+	act2_btn.custom_minimum_size = Vector2(180, 42)
+	act2_btn.focus_mode = Control.FOCUS_NONE
+	act2_btn.modulate = Color(0.75, 0.98, 0.82, 1.0)
+	act2_btn.pressed.connect(func() -> void:
+		ending_panel.visible = false
+		GameState.pending_spawn = "FromBoiler"
+		transition_to_scene("res://scenes/lower_shaft.tscn")
+	)
+	row.add_child(act2_btn)
+
 	var replay_btn := Button.new()
 	replay_btn.text = "Play Again"
-	replay_btn.custom_minimum_size = Vector2(160, 42)
+	replay_btn.custom_minimum_size = Vector2(130, 42)
 	replay_btn.focus_mode = Control.FOCUS_NONE
 	replay_btn.pressed.connect(func() -> void:
 		GameState.reset_game()
@@ -1157,6 +1218,36 @@ func _build_settings_panel() -> void:
 	)
 	sv.add_child(vp_cb)
 
+	# Save / Load controls inside Settings
+	var save_row := HBoxContainer.new()
+	save_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	save_row.add_theme_constant_override("separation", 10)
+	var save_btn := Button.new()
+	save_btn.text = "Save Game"
+	save_btn.focus_mode = Control.FOCUS_NONE
+	save_btn.modulate = Color(0.76, 0.98, 0.82, 1.0)
+	save_btn.pressed.connect(func() -> void:
+		if GameState.save_progress():
+			GameState.play_use_sfx()
+			toast_label.text = "PROGRESS SAVED!"
+			toast_label.modulate.a = 1.0
+			toast_timer = 3.0
+		else:
+			GameState.play_error_sfx()
+	)
+	var load_btn := Button.new()
+	load_btn.text = "Load Save"
+	load_btn.focus_mode = Control.FOCUS_NONE
+	load_btn.disabled = not SaveSystem.has_save()
+	load_btn.pressed.connect(func() -> void:
+		if GameState.load_progress():
+			GameState.play_use_sfx()
+			transition_to_scene(GameState.current_scene_path)
+	)
+	save_row.add_child(save_btn)
+	save_row.add_child(load_btn)
+	sv.add_child(save_row)
+
 	# Bottom buttons: Title Screen + Close
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1252,6 +1343,8 @@ func _refresh_notebook() -> void:
 		["LOBBY", "GRAND LOBBY"],
 		["LOUNGE", "OBSERVATION LOUNGE"],
 		["BOILER", "BOILER ROOM"],
+		["SHAFT", "LOWER SHAFT (ACT II)"],
+		["ARCHIVE", "ROOM 204 RADIO ARCHIVE"],
 	]
 	var out: PackedStringArray = []
 	for sec in sections:

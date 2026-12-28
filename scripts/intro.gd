@@ -20,8 +20,46 @@ func _ready() -> void:
 	guide_panel.visible = false
 	_story_full = story_body.text
 	story_body.text = ""
+	_setup_continue_button()
 	var tw := create_tween()
 	tw.tween_property(fade_rect, "color:a", 0.0, 0.85)
+
+func _setup_continue_button() -> void:
+	if not SaveSystem.has_save():
+		return
+	var btn_row := get_node_or_null("UI/StoryPanel/Margin/VBox/BtnRow") as HBoxContainer
+	var vbox := get_node_or_null("UI/StoryPanel/Margin/VBox") as VBoxContainer
+	if btn_row:
+		var cont_btn := Button.new()
+		cont_btn.name = "ContinueBtn"
+		cont_btn.text = "CONTINUE GAME  ▸"
+		cont_btn.custom_minimum_size = Vector2(210, 44)
+		cont_btn.modulate = Color(0.75, 0.96, 0.80, 1.0)
+		cont_btn.pressed.connect(_on_continue_pressed)
+		btn_row.add_child(cont_btn)
+		btn_row.move_child(cont_btn, 1)
+	if vbox:
+		var info := Label.new()
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.add_theme_font_size_override("font_size", 12)
+		info.modulate = Color(0.62, 0.88, 0.92, 0.92)
+		info.text = SaveSystem.get_save_summary()
+		vbox.add_child(info)
+
+func _on_continue_pressed() -> void:
+	if _starting:
+		return
+	if not GameState.load_progress():
+		return
+	_starting = true
+	var target: String = GameState.current_scene_path
+	if not ResourceLoader.exists(target):
+		target = "res://scenes/lobby.tscn"
+	var tw := create_tween()
+	tw.tween_property(fade_rect, "color:a", 1.0, 0.45)
+	tw.tween_callback(func() -> void:
+		get_tree().change_scene_to_file(target)
+	)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -65,6 +103,9 @@ func _on_start_pressed() -> void:
 	if _starting:
 		return
 	_starting = true
+	GameState.auto_save_enabled = false
+	GameState.reset_game()
+	GameState.auto_save_enabled = true
 	GameState.pending_spawn = ""
 	var tw := create_tween()
 	tw.tween_property(fade_rect, "color:a", 1.0, 0.5)

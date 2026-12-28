@@ -26,6 +26,7 @@ var act1_ending_shown: bool = false
 var inventory: Array[String] = []
 var items_ever_picked: Dictionary = {}
 var selected_item: String = ""
+var combine_mode: bool = false
 
 var boiler_door_unlocked: bool = false
 var intercom_sd_inserted: bool = false
@@ -33,13 +34,94 @@ var relay_seal_cut: bool = false
 var relay_b_fuse_installed: bool = false
 var hatch_wheel_attached: bool = false
 
+# Act II extensible progression state (persisted cleanly via SaveSystem!)
+var current_scene_path: String = "res://scenes/lobby.tscn"
+var solved_puzzles: Dictionary = {}
+var dialogue_progress: Dictionary = {}
+var story_decisions: Dictionary = {}
+var unlocked_locations: Dictionary = {"lobby": true, "lounge": true}
+var clue_connections: Array = []
+var auto_save_enabled: bool = true
+
 const ITEM_DEFS := {
-	"brass_key": {"name": "Brass Key", "icon": "res://assets/art/items/brass_key.png"},
-	"sd_card": {"name": "SD Card", "icon": "res://assets/art/items/sd_card.png"},
-	"fuse_35a": {"name": "35A Fuse", "icon": "res://assets/art/items/fuse_35a.png"},
-	"wire_cutters": {"name": "Cutters", "icon": "res://assets/art/items/wire_cutters.png"},
-	"valve_wheel": {"name": "Valve Wheel", "icon": "res://assets/art/items/valve_wheel.png"},
+	"brass_key": {
+		"name": "Brass Key", "tag": "Key",
+		"icon": "res://assets/art/items/brass_key.png",
+		"desc": "A tarnished master key tucked inside the Guest Ledger. Tagged 'BOILER CORRIDOR'."
+	},
+	"sd_card": {
+		"name": "SD Card", "tag": "Evidence",
+		"icon": "res://assets/art/items/sd_card.png",
+		"desc": "Elena's camera memory card containing a backup audio recording from 22:18."
+	},
+	"fuse_35a": {
+		"name": "35A Fuse", "tag": "Tool",
+		"icon": "res://assets/art/items/fuse_35a.png",
+		"desc": "Heavy ceramic-and-glass 35-amp spare fuse from Dr. Lind's leather satchel."
+	},
+	"wire_cutters": {
+		"name": "Cutters", "tag": "Tool",
+		"icon": "res://assets/art/items/wire_cutters.png",
+		"desc": "Insulated steel cutters stained with braided wire flecks and orange fabric fiber."
+	},
+	"valve_wheel": {
+		"name": "Valve Wheel", "tag": "Tool",
+		"icon": "res://assets/art/items/valve_wheel.png",
+		"desc": "Red iron bulkhead wheel matching the greased spindle on the Lower Shaft Hatch."
+	},
+	# Act II Items & Crafted Combinations
+	"torch_shell": {
+		"name": "UV Shell", "tag": "Part",
+		"icon": "res://assets/art/items/torch_shell.png",
+		"desc": "A rugged ultraviolet lamp casing found inside the Lower Shaft. Missing its battery cell."
+	},
+	"uv_battery": {
+		"name": "UV Cell", "tag": "Part",
+		"icon": "res://assets/art/items/uv_battery.png",
+		"desc": "A high-charge violet battery cell sealed in a waterproof pouch."
+	},
+	"uv_flashlight": {
+		"name": "UV Lamp", "tag": "Crafted Tool",
+		"icon": "res://assets/art/items/uv_flashlight.png",
+		"desc": "Working UV inspection lamp! Reveals invisible ink ciphers hidden inside the Archive."
+	},
+	"key_shaft": {
+		"name": "Key Shaft", "tag": "Part",
+		"icon": "res://assets/art/items/key_shaft.png",
+		"desc": "The notched lower half of a teal-painted Room 204 security key."
+	},
+	"key_head": {
+		"name": "Key Head", "tag": "Part",
+		"icon": "res://assets/art/items/key_head.png",
+		"desc": "The bow of a broken security key stamped '204'."
+	},
+	"archive_key": {
+		"name": "204 Key", "tag": "Crafted Key",
+		"icon": "res://assets/art/items/archive_key.png",
+		"desc": "Repaired security key stamped '204' — unlocks the maintenance door to Room 204 Radio Archive."
+	},
+	"tape_reel_a": {
+		"name": "Tape A", "tag": "Evidence",
+		"icon": "res://assets/art/items/tape_reel_a.png",
+		"desc": "First half of Maya's torn 22:18 emergency reel recovered beneath the shaft winch."
+	},
+	"tape_reel_b": {
+		"name": "Tape B", "tag": "Evidence",
+		"icon": "res://assets/art/items/tape_reel_b.png",
+		"desc": "Second half of Maya's 22:18 reel locked inside the Radio Archive cabinet."
+	},
+	"restored_reel": {
+		"name": "Full Reel", "tag": "Crafted Evidence",
+		"icon": "res://assets/art/items/restored_reel.png",
+		"desc": "Spliced 22:18 backup reel — ready to reconstruct on Room 204's audio desk!"
+	},
 }
+
+const COMBINE_RECIPES := [
+	{"a": "torch_shell", "b": "uv_battery", "result": "uv_flashlight", "msg": "Crafted UV Lamp! Now you can reveal hidden ink clues."},
+	{"a": "key_shaft",   "b": "key_head",   "result": "archive_key",   "msg": "Repaired Room 204 Key! Unlocks the Radio Archive door."},
+	{"a": "tape_reel_a", "b": "tape_reel_b","result": "restored_reel", "msg": "Spliced Maya's Full 22:18 Reel!"},
+]
 
 # Per-room clue catalog (18 total) with spoiler-free hints for Notes
 const ROOM_CLUE_INFO := {
@@ -66,6 +148,21 @@ const ROOM_CLUE_INFO := {
 		{"id": "soren_confession", "label": "Soren Takahashi", "hint": "Question the technician standing near the relays."},
 		{"id": "breaker_unlocked", "label": "55 kW Breaker Balance", "hint": "Flip East-wall relays A (20) + B (35) ON, C (15) OFF."},
 		{"id": "hatch_opened", "label": "Opened Shaft Hatch", "hint": "Open the Lower Shaft Hatch after it turns green."},
+	],
+	"SHAFT": [
+		{"id": "shaft_winch", "label": "Broken Winch Machinery", "hint": "Inspect the rusted cable drum on the west side."},
+		{"id": "shaft_splice", "label": "Suspicious Splice Box", "hint": "Check the electrical box on the east wall."},
+		{"id": "maya_coat_note", "label": "Maya's Equipment Crate", "hint": "Search the wooden crate in the south-west corner."},
+		{"id": "shaft_stash", "label": "Loose Wall Panel", "hint": "Open the hidden plate on the south-east pipe wall."},
+		{"id": "shaft_logbook", "label": "Underground Logbook", "hint": "Read the water-stained logbook on the workbench."},
+	],
+	"ARCHIVE": [
+		{"id": "drawer_notes", "label": "Archive Desk Drawer", "hint": "Search the desk drawer on the west wall for 4 hidden clues."},
+		{"id": "cipher_204", "label": "Coded Archive Journal", "hint": "Decode 'VKDIW' using Caesar shift -3 on the radio desk."},
+		{"id": "safe_manifest", "label": "Archive Wall Safe", "hint": "Unlock the east wall safe with the clock code (2218)."},
+		{"id": "classified_dossier", "label": "Symbol Cabinet", "hint": "Match Moon · Signal · Peak · Reel on the east cabinet."},
+		{"id": "radio_1042", "label": "Shortwave Radio Tuner", "hint": "Tune the radio dial precisely to 104.2 MHz."},
+		{"id": "maya_full_tape", "label": "22:18 Reconstructed Tape", "hint": "Combine Tape A + Tape B, load Tape Deck & order clips."},
 	],
 }
 
@@ -100,7 +197,7 @@ const SUSPECT_INFO := [
 	},
 ]
 
-const TOTAL_CLUES: int = 18
+const TOTAL_CLUES: int = 29
 
 signal clue_added(clue_id: String, summary: String)
 signal boiler_relays_changed()
@@ -116,11 +213,127 @@ func _ready() -> void:
 		graphics_quality = "medium"
 	else:
 		graphics_quality = "high"
+	_load_persisted_settings()
 	apply_graphics_quality()
 	_sfx_player = AudioStreamPlayer.new()
 	_sfx_player.name = "UISfxPlayer"
 	_sfx_player.volume_db = -8.0
 	add_child(_sfx_player)
+
+func _load_persisted_settings() -> void:
+	var s: Dictionary = SaveSystem.load_settings()
+	if s.is_empty():
+		return
+	look_sensitivity_scale = clampf(float(s.get("look_sensitivity_scale", look_sensitivity_scale)), 0.4, 2.4)
+	joystick_scale = clampf(float(s.get("joystick_scale", joystick_scale)), 0.6, 1.5)
+	graphics_quality = str(s.get("graphics_quality", graphics_quality))
+	show_npc_names = bool(s.get("show_npc_names", show_npc_names))
+	flashlight_default_on = bool(s.get("flashlight_default_on", flashlight_default_on))
+	third_person_view = bool(s.get("third_person_view", third_person_view))
+
+func save_settings_to_disk() -> void:
+	SaveSystem.save_settings({
+		"look_sensitivity_scale": look_sensitivity_scale,
+		"joystick_scale": joystick_scale,
+		"graphics_quality": graphics_quality,
+		"show_npc_names": show_npc_names,
+		"flashlight_default_on": flashlight_default_on,
+		"third_person_view": third_person_view,
+	})
+
+func serialize_state() -> Dictionary:
+	var cur := get_tree().current_scene
+	if cur and cur.scene_file_path.begins_with("res://scenes/") and cur.scene_file_path.find("intro.tscn") == -1:
+		current_scene_path = cur.scene_file_path
+	return {
+		"current_scene": current_scene_path,
+		"pending_spawn": pending_spawn,
+		"clues_found": clues_found.duplicate(true),
+		"visited_rooms": visited_rooms.duplicate(true),
+		"inventory": inventory.duplicate(),
+		"items_ever_picked": items_ever_picked.duplicate(true),
+		"selected_item": selected_item,
+		"relay_states": relay_states.duplicate(),
+		"boiler_power_balanced": boiler_power_balanced,
+		"boiler_door_unlocked": boiler_door_unlocked,
+		"intercom_sd_inserted": intercom_sd_inserted,
+		"relay_seal_cut": relay_seal_cut,
+		"relay_b_fuse_installed": relay_b_fuse_installed,
+		"hatch_wheel_attached": hatch_wheel_attached,
+		"tutorial_walk_done": tutorial_walk_done,
+		"tutorial_look_done": tutorial_look_done,
+		"tutorial_talk_done": tutorial_talk_done,
+		"act1_ending_shown": act1_ending_shown,
+		"solved_puzzles": solved_puzzles.duplicate(true),
+		"dialogue_progress": dialogue_progress.duplicate(true),
+		"story_decisions": story_decisions.duplicate(true),
+		"unlocked_locations": unlocked_locations.duplicate(true),
+		"clue_connections": clue_connections.duplicate(true),
+	}
+
+func hydrate_state(data: Dictionary) -> bool:
+	if data.is_empty():
+		return false
+	var sc: String = str(data.get("current_scene", "res://scenes/lobby.tscn"))
+	if not ResourceLoader.exists(sc):
+		sc = "res://scenes/lobby.tscn"
+	current_scene_path = sc
+	pending_spawn = str(data.get("pending_spawn", ""))
+	clues_found = (data.get("clues_found", {}) as Dictionary).duplicate(true)
+	visited_rooms = (data.get("visited_rooms", {}) as Dictionary).duplicate(true)
+	inventory.clear()
+	for it in data.get("inventory", []):
+		var id := str(it)
+		if ITEM_DEFS.has(id):
+			inventory.append(id)
+	items_ever_picked = (data.get("items_ever_picked", {}) as Dictionary).duplicate(true)
+	selected_item = str(data.get("selected_item", ""))
+	if not inventory.has(selected_item):
+		selected_item = ""
+
+	var raw_relays: Array = data.get("relay_states", [false, false, true])
+	relay_states = [false, false, true]
+	for i in range(min(3, raw_relays.size())):
+		relay_states[i] = bool(raw_relays[i])
+	boiler_power_balanced = bool(data.get("boiler_power_balanced", get_boiler_kw() == 55))
+
+	boiler_door_unlocked = bool(data.get("boiler_door_unlocked", false))
+	intercom_sd_inserted = bool(data.get("intercom_sd_inserted", false))
+	relay_seal_cut = bool(data.get("relay_seal_cut", false))
+	relay_b_fuse_installed = bool(data.get("relay_b_fuse_installed", false))
+	hatch_wheel_attached = bool(data.get("hatch_wheel_attached", false))
+	tutorial_walk_done = bool(data.get("tutorial_walk_done", false))
+	tutorial_look_done = bool(data.get("tutorial_look_done", false))
+	tutorial_talk_done = bool(data.get("tutorial_talk_done", false))
+	act1_ending_shown = bool(data.get("act1_ending_shown", false))
+
+	solved_puzzles = (data.get("solved_puzzles", {}) as Dictionary).duplicate(true)
+	dialogue_progress = (data.get("dialogue_progress", {}) as Dictionary).duplicate(true)
+	story_decisions = (data.get("story_decisions", {}) as Dictionary).duplicate(true)
+	unlocked_locations = (data.get("unlocked_locations", {"lobby": true, "lounge": true}) as Dictionary).duplicate(true)
+	clue_connections = (data.get("clue_connections", []) as Array).duplicate(true)
+
+	emit_signal("boiler_relays_changed")
+	emit_signal("tutorial_updated")
+	emit_signal("inventory_changed")
+	emit_signal("selection_changed")
+	return true
+
+func save_progress() -> bool:
+	return SaveSystem.save_game(serialize_state())
+
+func load_progress() -> bool:
+	var data: Dictionary = SaveSystem.load_game()
+	if data.is_empty():
+		return false
+	return hydrate_state(data)
+
+func auto_save() -> void:
+	if not auto_save_enabled:
+		return
+	var cur := get_tree().current_scene
+	if cur and cur.scene_file_path != "" and cur.scene_file_path.find("intro.tscn") == -1:
+		save_progress()
 
 func play_tone(freq_start: float, freq_end: float, duration: float = 0.22, vol: float = 0.35) -> void:
 	if _sfx_player == null:
@@ -168,6 +381,7 @@ func add_item(item_id: String) -> bool:
 	inventory.append(item_id)
 	play_clue_sfx()
 	emit_signal("inventory_changed")
+	auto_save()
 	return true
 
 func has_item(item_id: String) -> bool:
@@ -181,6 +395,7 @@ func consume_item(item_id: String) -> void:
 		selected_item = ""
 		emit_signal("selection_changed")
 	emit_signal("inventory_changed")
+	auto_save()
 
 func select_item(item_id: String) -> void:
 	if item_id == "" or selected_item == item_id:
@@ -194,6 +409,32 @@ func get_item_name(item_id: String) -> String:
 	if ITEM_DEFS.has(item_id):
 		return str(ITEM_DEFS[item_id]["name"])
 	return item_id
+
+func can_item_combine(item_id: String) -> bool:
+	for r in COMBINE_RECIPES:
+		if r["a"] == item_id or r["b"] == item_id:
+			return true
+	return false
+
+func try_combine_items(id_a: String, id_b: String) -> Dictionary:
+	combine_mode = false
+	if id_a == "" or id_b == "" or id_a == id_b:
+		return {"ok": false, "result": "", "msg": "Pick two different items to combine."}
+	for r in COMBINE_RECIPES:
+		if (r["a"] == id_a and r["b"] == id_b) or (r["a"] == id_b and r["b"] == id_a):
+			var res: String = str(r["result"])
+			inventory.erase(id_a)
+			inventory.erase(id_b)
+			items_ever_picked[res] = true
+			if not inventory.has(res):
+				inventory.append(res)
+			selected_item = res
+			play_tone(392.0, 784.0, 0.34, 0.38)
+			emit_signal("inventory_changed")
+			emit_signal("selection_changed")
+			auto_save()
+			return {"ok": true, "result": res, "msg": str(r["msg"])}
+	return {"ok": false, "result": "", "msg": "%s and %s don't combine." % [get_item_name(id_a), get_item_name(id_b)]}
 
 func mark_tutorial(step: String) -> void:
 	var changed := false
@@ -242,6 +483,12 @@ func reset_game() -> void:
 	relay_seal_cut = false
 	relay_b_fuse_installed = false
 	hatch_wheel_attached = false
+	current_scene_path = "res://scenes/lobby.tscn"
+	solved_puzzles.clear()
+	dialogue_progress.clear()
+	story_decisions.clear()
+	unlocked_locations = {"lobby": true, "lounge": true}
+	clue_connections.clear()
 	emit_signal("boiler_relays_changed")
 	emit_signal("tutorial_updated")
 	emit_signal("inventory_changed")
@@ -294,6 +541,7 @@ func optimize_scene_for_mobile(root: Node) -> void:
 
 func notify_settings_changed() -> void:
 	apply_graphics_quality()
+	save_settings_to_disk()
 	emit_signal("settings_changed")
 
 func record_clue(clue_id: String, summary: String) -> bool:
@@ -301,10 +549,12 @@ func record_clue(clue_id: String, summary: String) -> bool:
 		return false
 	clues_found[clue_id] = summary
 	emit_signal("clue_added", clue_id, summary)
+	auto_save()
 	return true
 
 func mark_visited(room_id: String) -> void:
 	visited_rooms[room_id] = true
+	auto_save()
 
 func get_clue_count() -> int:
 	return clues_found.size()
@@ -325,4 +575,5 @@ func toggle_relay(index: int) -> bool:
 	relay_states[index] = not relay_states[index]
 	boiler_power_balanced = (get_boiler_kw() == 55)
 	emit_signal("boiler_relays_changed")
+	auto_save()
 	return boiler_power_balanced

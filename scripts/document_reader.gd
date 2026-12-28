@@ -72,6 +72,17 @@ const DOCS := {
 			],
 		]
 	},
+	"ShaftLogbook": {
+		"title": "LOWER SHAFT — INSPECTION LOG",
+		"stamp": "ACT II",
+		"style": "book",
+		"pages": [
+			[
+				"OCT 16 · 22:12\nLogged By: Maya Rao\n\n\"Lind signed the FALSE\nSAFE sheet today. I\npulled the raw drive &\ncame down here before\nhe could burn it.\"",
+				"NOTE TO FINDER:\n\n\"I split the Room 204\nArchive key in two:\n • Splice Box (East)\n • Loose Pipe Plate\n\nCombine them, bring\nthe UV Lamp, and\ndecode the Archive!\""
+			],
+		]
+	},
 	"IntercomBox": {
 		"title": "PA TERMINAL — BACKUP LOG",
 		"stamp": "AUDIO DECODED",

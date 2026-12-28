@@ -16,6 +16,7 @@ func interact() -> Dictionary:
 			GameState.relay_seal_cut = true
 			GameState.consume_item("wire_cutters")
 			GameState.play_use_sfx()
+			WorldFX.spawn_sparks(self, Vector3(-0.08, 0.05, 0.0))
 			GameState.emit_signal("boiler_relays_changed")
 			return {
 				"speaker": "Breaker Panel",
@@ -46,6 +47,8 @@ func interact() -> Dictionary:
 			GameState.relay_b_fuse_installed = true
 			GameState.consume_item("fuse_35a")
 			GameState.play_use_sfx()
+			WorldFX.attach_fuse_mesh(self)
+			WorldFX.spawn_sparks(self, Vector3(-0.08, -0.10, 0.0))
 			GameState.emit_signal("boiler_relays_changed")
 			return {
 				"speaker": "Relay B (35 kW)",

@@ -21,9 +21,10 @@ func interact() -> Dictionary:
 				GameState.boiler_door_unlocked = true
 				GameState.consume_item("brass_key")
 				GameState.play_use_sfx()
+				WorldFX.play_key_turn_fx(self)
 				return {
 					"speaker": "Boiler Room Door",
-					"text": "The Brass Key clicks smoothly in the heavy deadbolt! The door to the Boiler Room swings unlocked. Tap the door again to enter.",
+					"text": "The Brass Key turns smoothly in the heavy deadbolt! The door to the Boiler Room unlocks. Tap the door again to swing it open and enter.",
 					"clue_id": "",
 					"clue_summary": "",
 					"target_scene": "",
@@ -57,6 +58,7 @@ func interact() -> Dictionary:
 					"text": "You slot Elena's SD Card into the side reader! A hidden audio-photo log plays: Dr. Lind calling the lower station at 22:18 — 'Freight #4 cleared. Erase Maya's shaft drive before dawn!'",
 					"clue_id": grants_clue_id,
 					"clue_summary": "SD Card playback exposed Dr. Lind ordering Maya's shaft drive erased at 22:18!",
+					"doc_key": "IntercomBox",
 					"target_scene": "",
 					"target_spawn": ""
 				}
@@ -101,6 +103,7 @@ func interact() -> Dictionary:
 					"text": "You bolt the Iron Valve Wheel onto the greased spindle and crank it open! The heavy steel hatch groans wide, revealing rungs descending into Maya's sealed monitoring shaft.",
 					"clue_id": "hatch_opened",
 					"clue_summary": "Attached the Iron Valve Wheel and opened the Lower Shaft Hatch!",
+					"anim_hatch": self,
 					"target_scene": "",
 					"target_spawn": ""
 				}
@@ -122,11 +125,18 @@ func interact() -> Dictionary:
 	if grant_item != "":
 		GameState.add_item(grant_item)
 
+	var doc_key := ""
+	if name in ["GuestLedger", "SurveyBinder", "MayaClipboard", "DieselGenerator"]:
+		doc_key = name
+	elif name == "IntercomBox" and GameState.intercom_sd_inserted:
+		doc_key = "IntercomBox"
+
 	return {
 		"speaker": speaker,
 		"text": dialogue_text + extra_note,
 		"clue_id": grants_clue_id,
 		"clue_summary": clue_summary,
+		"doc_key": doc_key,
 		"target_scene": target_scene,
 		"target_spawn": target_spawn
 	}

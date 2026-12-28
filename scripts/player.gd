@@ -36,6 +36,7 @@ var _tobi_model: Node3D = null
 var _tobi_label: Label3D = null
 var _spring_arm: SpringArm3D = null
 var _t: float = 0.0
+var _reach_timer: float = 0.0
 
 # Procedural limb pivots (legacy fallback) + Skeleton3D animation (MPFB2 rigged 3D characters)
 var _arm_l: Node3D = null
@@ -266,6 +267,8 @@ func _is_ui_blocking() -> bool:
 		return true
 	if hud.has_method("is_ending_open") and hud.is_ending_open():
 		return true
+	if hud.has_method("is_doc_open") and hud.is_doc_open():
+		return true
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -353,7 +356,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_apply_room_rotation(event.delta.x * 16.0, event.delta.y * 16.0, pan_sensitivity * 0.25)
 
 	if event.is_action_pressed("ui_cancel"):
-		if hud.has_method("is_settings_open") and hud.is_settings_open():
+		if hud.has_method("is_doc_open") and hud.is_doc_open():
+			hud._doc_reader.close_doc()
+		elif hud.has_method("is_settings_open") and hud.is_settings_open():
 			hud.toggle_settings()
 		elif hud.has_method("is_help_open") and hud.is_help_open():
 			hud.toggle_help()
@@ -393,11 +398,14 @@ func _apply_tobi_skeleton_pose(breathe: float, s: float) -> void:
 	var walk_la_r := Vector3(-0.02, -0.90, clamp(0.24 + s * 0.38, 0.05, 0.66))
 
 	var ua_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_l, idle_ua_l.lerp(walk_ua_l, w), _pb_clav_l)
-	var ua_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_r, idle_ua_r.lerp(walk_ua_r, w), _pb_clav_r)
+	var reach_amt: float = clamp(_reach_timer / 0.25, 0.0, 1.0) if _reach_timer > 0.0 else 0.0
+	var r_ua_tgt: Vector3 = idle_ua_r.lerp(walk_ua_r, w).lerp(Vector3(-0.08, -0.45, 0.88), reach_amt)
+	var r_la_tgt: Vector3 = idle_la_r.lerp(walk_la_r, w).lerp(Vector3(0.06, -0.05, 0.99), reach_amt)
+	var ua_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_ua_r, r_ua_tgt, _pb_clav_r)
 	var la_lb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_l, idle_la_l.lerp(walk_la_l, w), ua_lb)
-	var la_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_r, idle_la_r.lerp(walk_la_r, w), ua_rb)
+	var la_rb: Basis = ToonStyle.aim_bone_dir(_skel, _b_la_r, r_la_tgt, ua_rb)
 	ToonStyle.aim_bone_dir(_skel, _b_hd_l, idle_la_l.lerp(walk_la_l, w) + Vector3(-0.02, -0.04, 0.0), la_lb)
-	ToonStyle.aim_bone_dir(_skel, _b_hd_r, idle_la_r.lerp(walk_la_r, w) + Vector3(0.02, -0.04, 0.0), la_rb)
+	ToonStyle.aim_bone_dir(_skel, _b_hd_r, r_la_tgt + Vector3(0.02, -0.04, 0.0), la_rb)
 
 	# Legs: grounded straight stance when idle; natural stride + backward knee bend when walking
 	var idle_th_l := Vector3(0.03, -0.999, 0.0)
@@ -429,6 +437,8 @@ func _apply_tobi_skeleton_pose(breathe: float, s: float) -> void:
 
 func _animate_tobi(delta: float, horiz_speed: float) -> void:
 	_t += delta
+	if _reach_timer > 0.0:
+		_reach_timer = max(0.0, _reach_timer - delta)
 	var breathe: float = sin(_t * 1.7) * 0.03
 	if _skel:
 		var moving: float = clamp(horiz_speed / move_speed, 0.0, 1.0)
@@ -523,20 +533,36 @@ func _update_prompt() -> void:
 func _interact_with(target: Object) -> void:
 	if target == null or not target.has_method("interact"):
 		return
+	_reach_timer = 0.55
 	var result: Dictionary = target.interact()
 	var next_scene: String = result.get("target_scene", "")
 	if next_scene != "":
 		is_transitioning = true
 		hud.set_prompt("")
 		GameState.pending_spawn = result.get("target_spawn", "")
-		if hud.has_method("transition_to_scene"):
-			hud.transition_to_scene(next_scene)
-		else:
-			get_tree().change_scene_to_file(next_scene)
+		if camera:
+			var tw_cam := create_tween().set_parallel(true)
+			tw_cam.tween_property(camera, "fov", max(min_fov, camera.fov - 10.0), 0.62).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		WorldFX.swing_door_open(target as Node3D, func() -> void:
+			if hud.has_method("transition_to_scene"):
+				hud.transition_to_scene(next_scene)
+			else:
+				get_tree().change_scene_to_file(next_scene)
+		)
+	elif result.has("anim_hatch") and result["anim_hatch"] is Node3D:
+		is_transitioning = true
+		hud.set_prompt("")
+		WorldFX.attach_and_spin_valve_wheel(result["anim_hatch"] as Node3D, func() -> void:
+			is_transitioning = false
+			hud.show_dialogue(result)
+		)
 	else:
 		hud.show_dialogue(result)
 
 func _try_interact() -> void:
+	if hud.has_method("is_doc_open") and hud.is_doc_open():
+		hud._doc_reader.close_doc()
+		return
 	if hud.has_method("is_dialogue_active") and hud.is_dialogue_active():
 		hud.advance_dialogue()
 		return

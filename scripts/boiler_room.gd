@@ -38,10 +38,14 @@ func _sync_puzzle_visuals() -> void:
 		if rnode:
 			var lever: Node3D = rnode.get_node_or_null("Lever")
 			if lever:
-				lever.rotation.z = -0.55 if GameState.relay_states[i] else 0.55
+				var target_rot: float = -0.55 if GameState.relay_states[i] else 0.55
+				var tw := lever.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(lever, "rotation:z", target_rot, 0.22)
 			var lamp: MeshInstance3D = rnode.get_node_or_null("Lamp")
 			if lamp:
 				lamp.set_surface_override_material(0, _mat_on if GameState.relay_states[i] else _mat_off)
+			if i == 1 and GameState.relay_b_fuse_installed:
+				WorldFX.attach_fuse_mesh(rnode)
 
 	var solved: bool = GameState.boiler_power_balanced
 	if hatch_light:

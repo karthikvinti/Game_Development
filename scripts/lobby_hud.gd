@@ -63,6 +63,8 @@ var inv_hbox: HBoxContainer
 var inv_hint_label: Label
 var _item_icons: Dictionary = {}
 var _last_inv_count: int = 0
+var _doc_reader: Control = null
+var _pending_doc_key: String = ""
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -497,6 +499,14 @@ func _build_dynamic_ui() -> void:
 	# Ghost Case-style Inventory Bar (bottom-center!)
 	_build_inventory_bar()
 
+	# Close-up animated Open Book / Document Reader overlay
+	var doc_script: Script = load("res://scripts/document_reader.gd")
+	if doc_script:
+		_doc_reader = doc_script.new()
+		_doc_reader.name = "DocumentReader"
+		_doc_reader.closed.connect(_on_doc_closed)
+		add_child(_doc_reader)
+
 	# Screen fade overlay
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -552,6 +562,7 @@ func _refresh_inventory() -> void:
 			toast_label.text = "ITEM ADDED: %s (tap slot to use!)" % GameState.get_item_name(newest)
 			toast_label.modulate.a = 1.0
 			toast_timer = 4.5
+		_play_item_pickup_anim(newest)
 	_last_inv_count = cur_count
 
 	inv_panel.visible = (cur_count > 0) and (not dialogue_panel.visible)
@@ -581,6 +592,40 @@ func _refresh_inventory() -> void:
 		slot.pressed.connect(func() -> void: GameState.select_item(id_copy))
 		inv_hbox.add_child(slot)
 	_update_objective()
+
+func _play_item_pickup_anim(item_id: String) -> void:
+	var tex: Texture2D = _item_icons.get(item_id, null)
+	if tex == null:
+		return
+	var flyer := TextureRect.new()
+	flyer.texture = tex
+	flyer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	flyer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	flyer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flyer.size = Vector2(116, 116)
+	flyer.pivot_offset = Vector2(58, 58)
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	flyer.position = vp_sz * 0.5 - Vector2(58, 86)
+	flyer.scale = Vector2(0.2, 0.2)
+	flyer.modulate = Color(1.0, 0.96, 0.78, 0.0)
+	add_child(flyer)
+
+	var target_pos := Vector2(vp_sz.x * 0.5 - 58.0, vp_sz.y - 110.0)
+	var tw := create_tween()
+	tw.tween_property(flyer, "scale", Vector2(1.18, 1.18), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(flyer, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(0.45)
+	tw.tween_property(flyer, "position", target_pos, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(flyer, "scale", Vector2(0.32, 0.32), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(flyer, "modulate:a", 0.0, 0.42)
+	tw.tween_callback(flyer.queue_free)
+
+func is_doc_open() -> bool:
+	return _doc_reader != null and _doc_reader.has_method("is_doc_open") and _doc_reader.is_doc_open()
+
+func _on_doc_closed() -> void:
+	_commit_pending_clue()
+	_refresh_inventory()
 
 func set_inspect_mode_ui(active: bool, angle_name: String = "") -> void:
 	if pad_anchor:
@@ -777,7 +822,17 @@ func show_dialogue(data: Dictionary) -> void:
 
 	_pending_clue_id = str(data.get("clue_id", ""))
 	_pending_clue_summary = str(data.get("clue_summary", _pending_clue_id))
+	_pending_doc_key = str(data.get("doc_key", ""))
 	_line_index = 0
+
+	# Open books, binders, clipboards, stencil plaques & decoded SD log in close-up animated spread!
+	if _pending_doc_key != "" and _doc_reader and _doc_reader.open_doc(_pending_doc_key):
+		if inv_panel:
+			inv_panel.visible = false
+		if inv_hint_label:
+			inv_hint_label.visible = false
+		return
+
 	dialogue_panel.visible = true
 	if inv_panel:
 		inv_panel.visible = false

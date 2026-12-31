@@ -39,9 +39,9 @@ func _ready() -> void:
 	card.anchor_right = 0.5
 	card.anchor_bottom = 0.5
 	card.offset_left = -330.0
-	card.offset_top = -225.0
+	card.offset_top = -210.0
 	card.offset_right = 330.0
-	card.offset_bottom = 225.0
+	card.offset_bottom = 210.0
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.10, 0.15, 0.97)
 	sb.border_color = Color(0.92, 0.76, 0.42, 0.85)
@@ -75,10 +75,16 @@ func _ready() -> void:
 	hdr.add_child(xbtn)
 	outer.add_child(hdr)
 
+	var p_scroll := ScrollContainer.new()
+	p_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(p_scroll)
+
 	_body_vbox = VBoxContainer.new()
+	_body_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_vbox.add_theme_constant_override("separation", 10)
-	outer.add_child(_body_vbox)
+	p_scroll.add_child(_body_vbox)
 
 func is_puzzle_open() -> bool:
 	return _is_open

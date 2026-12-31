@@ -10,7 +10,6 @@ extends Node3D
 @onready var door_204: StaticBody3D = get_node_or_null("Interactables/Room204Door")
 
 var _t: float = 0.0
-var _drip_timer: float = 4.2
 
 func _ready() -> void:
 	GameState.unlocked_locations["lower_shaft"] = true
@@ -39,9 +38,3 @@ func _process(delta: float) -> void:
 	if work_light:
 		var fl: float = sin(_t * 19.0) * sin(_t * 2.9)
 		work_light.light_energy = 1.05 if fl > 0.86 else 2.55
-
-	# Subtle atmospheric underground water-drip audio cue
-	_drip_timer -= delta
-	if _drip_timer <= 0.0:
-		_drip_timer = randf_range(3.8, 7.5)
-		GameState.play_tone(1180.0, 620.0, 0.06, 0.09)

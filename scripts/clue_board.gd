@@ -66,9 +66,9 @@ func _ready() -> void:
 	card.anchor_right = 0.5
 	card.anchor_bottom = 0.5
 	card.offset_left = -350.0
-	card.offset_top = -235.0
+	card.offset_top = -215.0
 	card.offset_right = 350.0
-	card.offset_bottom = 235.0
+	card.offset_bottom = 215.0
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.11, 0.16, 0.98)
 	sb.border_color = Color(0.95, 0.78, 0.42, 0.88)

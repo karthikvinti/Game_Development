@@ -11,6 +11,7 @@ var graphics_quality: String = "medium" # "low", "medium", "high"
 var show_npc_names: bool = true
 var flashlight_default_on: bool = false # Flashlight OFF by default!
 var third_person_view: bool = true
+var audio_muted: bool = false
 
 # Boiler Room breaker-balance puzzle state (A=20kW, B=35kW, C=15kW; target=55kW)
 var relay_states: Array[bool] = [false, false, true]
@@ -230,6 +231,7 @@ func _load_persisted_settings() -> void:
 	show_npc_names = bool(s.get("show_npc_names", show_npc_names))
 	flashlight_default_on = bool(s.get("flashlight_default_on", flashlight_default_on))
 	third_person_view = bool(s.get("third_person_view", third_person_view))
+	audio_muted = bool(s.get("audio_muted", audio_muted))
 
 func save_settings_to_disk() -> void:
 	SaveSystem.save_settings({
@@ -239,6 +241,7 @@ func save_settings_to_disk() -> void:
 		"show_npc_names": show_npc_names,
 		"flashlight_default_on": flashlight_default_on,
 		"third_person_view": third_person_view,
+		"audio_muted": audio_muted,
 	})
 
 func serialize_state() -> Dictionary:
@@ -336,7 +339,7 @@ func auto_save() -> void:
 		save_progress()
 
 func play_tone(freq_start: float, freq_end: float, duration: float = 0.22, vol: float = 0.35) -> void:
-	if _sfx_player == null:
+	if _sfx_player == null or audio_muted:
 		return
 	var rate: int = 22050
 	var sample_count: int = int(rate * duration)

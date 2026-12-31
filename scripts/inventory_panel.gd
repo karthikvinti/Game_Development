@@ -14,6 +14,7 @@ var _inspect_btn: Button
 var _combine_btn: Button
 var _clear_btn: Button
 var _bar_panel: PanelContainer
+var _scroll: ScrollContainer
 var _slots_hbox: HBoxContainer
 
 var _inspect_overlay: Control
@@ -108,11 +109,17 @@ func _build_bar() -> void:
 
 	_bar_panel = PanelContainer.new()
 	_bar_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_bar_panel.custom_minimum_size = Vector2(220, 0)
 	_bar_panel.add_theme_stylebox_override("panel", _pill(Color(0.05, 0.07, 0.11, 0.84), Color(0.76, 0.66, 0.44, 0.68), 14))
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(300, 76)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_slots_hbox = HBoxContainer.new()
 	_slots_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_slots_hbox.add_theme_constant_override("separation", 8)
-	_bar_panel.add_child(_slots_hbox)
+	_scroll.add_child(_slots_hbox)
+	_bar_panel.add_child(_scroll)
 	_holder.add_child(_bar_panel)
 
 func _build_inspect_modal() -> void:
@@ -249,12 +256,18 @@ func refresh() -> void:
 		_combine_btn.disabled = (count < 2)
 
 	if count == 0:
+		if _scroll:
+			_scroll.custom_minimum_size = Vector2(320, 40)
 		var empty_lbl := Label.new()
 		empty_lbl.text = "INVENTORY (0)  ·  Pick up keys & tools to use here"
 		empty_lbl.add_theme_font_size_override("font_size", 12)
 		empty_lbl.modulate = Color(0.84, 0.88, 0.94, 0.78)
 		_slots_hbox.add_child(empty_lbl)
 		return
+
+	if _scroll:
+		var target_w: float = clampf(float(count) * 86.0 - 8.0, 96.0, 520.0)
+		_scroll.custom_minimum_size = Vector2(target_w, 76)
 
 	for item_id in GameState.inventory:
 		var is_sel: bool = (sel == item_id)

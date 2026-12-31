@@ -43,7 +43,7 @@ Behind the reception desk stands a woman in a heavy wool cardigan, brass keys ji
 ~ met_nadia = true
 "You missed the storm window by ten minutes," Nadia says, her eyes dropping briefly to the radio in your hand. "We're sealed in till morning. Take a room upstairs and stay out of the lower corridor."
 
-+ ["I'm here looking for Maya Rao."] -> nadia_maya
++ ["I'm here looking for Maya."] -> nadia_maya
 + ["Why is the lobby clock stopped at 22:18?"] -> nadia_clock
 
 === nadia_maya ===

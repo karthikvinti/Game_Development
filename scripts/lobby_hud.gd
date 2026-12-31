@@ -69,6 +69,8 @@ var _inv_ui: InventoryPanel = null
 var _puzzle_ui: PuzzleModals = null
 var _clue_board_ui: ClueBoard = null
 var _accusation_ui: AccusationPanel = null
+var _ambience: AmbienceManager = null
+var _sound_btn: Button = null
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -87,6 +89,7 @@ func _ready() -> void:
 		clue_label.visible = false
 	_build_dynamic_ui()
 	_attach_world_signpost()
+	_attach_ambience()
 	_update_clue_label()
 	_update_objective()
 	_update_tutorial()
@@ -110,6 +113,24 @@ func _attach_world_signpost() -> void:
 		_signpost.name = "WorldSignpost"
 		root.call_deferred("add_child", _signpost)
 		_signpost.call_deferred("setup", room_title)
+
+func _attach_ambience() -> void:
+	var am_script: Script = load("res://scripts/ambience_manager.gd")
+	if am_script:
+		_ambience = am_script.new()
+		_ambience.name = "AmbienceManager"
+		add_child(_ambience)
+		_ambience.play_for_room(room_title)
+	GameState.settings_changed.connect(func() -> void:
+		if _ambience:
+			_ambience.sync_mute()
+		if _sound_btn:
+			_sound_btn.text = "Muted" if GameState.audio_muted else "Sound"
+	)
+
+func tick_footstep(delta: float, moving: bool) -> void:
+	if _ambience:
+		_ambience.tick_footstep(delta, moving)
 
 func _make_pill_style(bg: Color, border: Color, radius: int = 12) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -233,6 +254,22 @@ func _build_dynamic_ui() -> void:
 	add_child(notes_btn)
 
 	# Clean Top-Right Buttons (hide keyboard clutter on mobile!)
+	_sound_btn = Button.new()
+	_sound_btn.anchor_left = 1.0
+	_sound_btn.anchor_right = 1.0
+	_sound_btn.offset_left = -270.0
+	_sound_btn.offset_top = 12.0
+	_sound_btn.offset_right = -196.0
+	_sound_btn.offset_bottom = 46.0
+	_sound_btn.text = "Muted" if GameState.audio_muted else "Sound"
+	_sound_btn.focus_mode = Control.FOCUS_NONE
+	_sound_btn.modulate = Color(0.86, 0.96, 0.92, 0.94)
+	_sound_btn.pressed.connect(func() -> void:
+		GameState.audio_muted = not GameState.audio_muted
+		GameState.notify_settings_changed()
+	)
+	add_child(_sound_btn)
+
 	var settings_btn := Button.new()
 	settings_btn.anchor_left = 1.0
 	settings_btn.anchor_right = 1.0
@@ -263,9 +300,9 @@ func _build_dynamic_ui() -> void:
 		var cam_btn := Button.new()
 		cam_btn.anchor_left = 1.0
 		cam_btn.anchor_right = 1.0
-		cam_btn.offset_left = -292.0
+		cam_btn.offset_left = -362.0
 		cam_btn.offset_top = 12.0
-		cam_btn.offset_right = -196.0
+		cam_btn.offset_right = -278.0
 		cam_btn.offset_bottom = 46.0
 		cam_btn.text = "[C] Cam"
 		cam_btn.focus_mode = Control.FOCUS_NONE
@@ -276,9 +313,9 @@ func _build_dynamic_ui() -> void:
 		var inspect_btn := Button.new()
 		inspect_btn.anchor_left = 1.0
 		inspect_btn.anchor_right = 1.0
-		inspect_btn.offset_left = -390.0
+		inspect_btn.offset_left = -454.0
 		inspect_btn.offset_top = 12.0
-		inspect_btn.offset_right = -300.0
+		inspect_btn.offset_right = -370.0
 		inspect_btn.offset_bottom = 46.0
 		inspect_btn.text = "[V] 3D"
 		inspect_btn.focus_mode = Control.FOCUS_NONE
@@ -398,7 +435,7 @@ func _build_dynamic_ui() -> void:
 	var nb_top := HBoxContainer.new()
 	nb_top.add_theme_constant_override("separation", 10)
 	var header := Label.new()
-	header.text = "CASE NOTEBOOK — MAYA RAO"
+	header.text = "CASE NOTEBOOK — MAYA"
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_theme_font_size_override("font_size", 17)
 	header.modulate = Color(0.96, 0.82, 0.52, 1.0)
@@ -430,6 +467,7 @@ func _build_dynamic_ui() -> void:
 		notebook_panel.visible = false
 		if _clue_board_ui:
 			_clue_board_ui.open_board()
+		_sync_inv_suppression()
 	)
 	nb_top.add_child(tab_board)
 
@@ -551,13 +589,16 @@ func _build_dynamic_ui() -> void:
 		_clue_board_ui.accuse_requested.connect(func() -> void:
 			if _accusation_ui:
 				_accusation_ui.open_panel()
+				_sync_inv_suppression()
 		)
+		_clue_board_ui.closed.connect(_sync_inv_suppression)
 		add_child(_clue_board_ui)
 
 	var ac_script: Script = load("res://scripts/accusation_panel.gd")
 	if ac_script:
 		_accusation_ui = ac_script.new()
 		_accusation_ui.name = "AccusationPanel"
+		_accusation_ui.closed.connect(_sync_inv_suppression)
 		_accusation_ui.replay_requested.connect(func() -> void:
 			GameState.reset_game()
 			transition_to_scene("res://scenes/intro.tscn")
@@ -590,9 +631,24 @@ func _build_inventory_bar() -> void:
 		)
 		add_child(_inv_ui)
 
+func _sync_inv_suppression() -> void:
+	if not _inv_ui:
+		return
+	var blocked: bool = (
+		dialogue_panel.visible
+		or is_settings_open()
+		or is_notebook_open()
+		or is_help_open()
+		or is_ending_open()
+		or is_doc_open()
+		or is_puzzle_open()
+		or is_clue_board_open()
+		or is_accusation_open()
+	)
+	_inv_ui.set_suppressed(blocked)
+
 func _refresh_inventory() -> void:
-	if _inv_ui:
-		_inv_ui.set_suppressed(dialogue_panel.visible)
+	_sync_inv_suppression()
 	_update_objective()
 
 func is_item_inspect_open() -> bool:
@@ -647,7 +703,7 @@ func set_inspect_mode_ui(active: bool, angle_name: String = "") -> void:
 	if act_anchor:
 		act_anchor.visible = not active
 	if _inv_ui:
-		_inv_ui.set_suppressed(active or dialogue_panel.visible)
+		_inv_ui.set_suppressed(active or dialogue_panel.visible or is_settings_open() or is_notebook_open() or is_help_open())
 	if active and dialogue_panel.visible:
 		_close_dialogue()
 	if angle_name != "" and toast_label:
@@ -1043,7 +1099,10 @@ func _build_ending_panel() -> void:
 	keep_btn.text = "Keep Exploring"
 	keep_btn.custom_minimum_size = Vector2(148, 42)
 	keep_btn.focus_mode = Control.FOCUS_NONE
-	keep_btn.pressed.connect(func() -> void: ending_panel.visible = false)
+	keep_btn.pressed.connect(func() -> void:
+		ending_panel.visible = false
+		_sync_inv_suppression()
+	)
 	row.add_child(keep_btn)
 
 	var act2_btn := Button.new()
@@ -1088,11 +1147,12 @@ func _show_ending_screen() -> void:
 	else:
 		rank = "RANK: FIELD ROOKIE"
 	ending_rank_label.text = rank
-	ending_summary.text = "Officer Tobi breached the sealed monitoring shaft beneath Kestrel Ridge Station.\n\nClues Found: %d / %d   ·   Suspects Questioned: %d / 4\n\nGrand Lobby: %d / %d   ·   Lounge: %d / %d   ·   Boiler Room: %d / %d\n\nAct II (Lower Shaft & Radio Archive) coming next!" % [
+	ending_summary.text = "Officer Tobi breached the sealed monitoring shaft beneath Kestrel Ridge Station.\n\nClues Found: %d / %d   ·   Suspects Questioned: %d / 4\n\nGrand Lobby: %d / %d   ·   Lounge: %d / %d   ·   Boiler Room: %d / %d\n\nProceed below to uncover Maya's truth in Act II!" % [
 		total, GameState.TOTAL_CLUES, sq,
 		p_lob.x, p_lob.y, p_lng.x, p_lng.y, p_blr.x, p_blr.y
 	]
 	ending_panel.visible = true
+	_sync_inv_suppression()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func is_ending_open() -> bool:
@@ -1280,6 +1340,7 @@ func toggle_settings() -> void:
 	if notebook_panel and notebook_panel.visible:
 		notebook_panel.visible = false
 	settings_panel.visible = not settings_panel.visible
+	_sync_inv_suppression()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func is_notebook_open() -> bool:
@@ -1298,6 +1359,7 @@ func toggle_notebook() -> void:
 	notebook_panel.visible = not notebook_panel.visible
 	if notebook_panel.visible:
 		_refresh_notebook()
+	_sync_inv_suppression()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func toggle_help() -> void:
@@ -1308,6 +1370,7 @@ func toggle_help() -> void:
 	if notebook_panel and notebook_panel.visible:
 		notebook_panel.visible = false
 	help_panel.visible = not help_panel.visible
+	_sync_inv_suppression()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _refresh_notebook() -> void:

@@ -8,13 +8,13 @@
 - **Genre:** 3D Realistic Mystery / Thriller (grounded crime with eerie, unexplained tension — *no literal ghosts*)
 - **Setting:** **Kestrel Ridge Station**, a faded 1970s alpine hotel and decommissioned cable-car terminus isolated above a foggy mountain valley during a whiteout storm.
 - **Engine & Pipeline:** Blender (3D rooms, props, rigged characters, `.glb` exports) → Godot 4 (lighting, fog, shaders, puzzles, UI, `AnimationTree`) → Ink (branching narrative & clue flags).
-- **Premise:** Three months ago, your younger sister **Maya Rao** — a glaciologist and radio technician — disappeared at Kestrel Ridge Station. Her final encrypted voice memo mentioned *"a sealed lower shaft, a second clock in the boiler room, and a name that doesn't belong on the guest ledger."* Tonight, a violent storm isolates the ridge with five strangers inside. Before midnight, someone disables the return cable car — and Maya's voice begins crackling through the hotel's intercom.
+- **Premise:** Three months ago, your younger sister **Maya** — a glaciologist and radio technician — disappeared at Kestrel Ridge Station. Her final encrypted voice memo mentioned *"a sealed lower shaft, a second clock in the boiler room, and a name that doesn't belong on the guest ledger."* Tonight, a violent storm isolates the ridge with five strangers inside. Before midnight, someone disables the return cable car — and Maya's voice begins crackling through the hotel's intercom.
 
 ---
 
 ## 2. Protagonist (Playable Character)
 - **Name:** **Tobi** — Investigating Officer assigned to Kestrel Ridge Station.
-- **Motivation:** Uncover what truly happened to missing glaciologist **Maya Rao** — alive or dead — and refuse to leave the ridge with another buried lie.
+- **Motivation:** Uncover what truly happened to missing glaciologist **Maya** — alive or dead — and refuse to leave the ridge with another buried lie.
 - **3D Visual Notes:** Dark navy officer overcoat with shoulder epaulets, crisp shirt & slate tie, gold shield badge on left chest, leather duty belt with radio pouch, polished boots, sculpted dark hair.
 - **Signature Tools:**
   - **Maya's Cracked Field Radio** (picks up timed reel-to-reel PA echoes & frequencies)

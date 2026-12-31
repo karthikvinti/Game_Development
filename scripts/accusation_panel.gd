@@ -32,9 +32,9 @@ func _ready() -> void:
 	card.anchor_right = 0.5
 	card.anchor_bottom = 0.5
 	card.offset_left = -350.0
-	card.offset_top = -235.0
+	card.offset_top = -210.0
 	card.offset_right = 350.0
-	card.offset_bottom = 235.0
+	card.offset_bottom = 210.0
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.10, 0.15, 0.98)
 	sb.border_color = Color(0.96, 0.78, 0.40, 0.90)
@@ -68,10 +68,16 @@ func _ready() -> void:
 	hdr.add_child(xbtn)
 	outer.add_child(hdr)
 
+	var a_scroll := ScrollContainer.new()
+	a_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	a_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(a_scroll)
+
 	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 10)
-	outer.add_child(_body)
+	a_scroll.add_child(_body)
 
 func is_panel_open() -> bool:
 	return _is_open

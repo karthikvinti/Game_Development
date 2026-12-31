@@ -290,7 +290,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.65, 0.98, 2.78)
 script = ExtResource("4_interact")
 display_name = "Service Clipboard"
 speaker = "Tobi (Officer)"
-dialogue_text = "A faded maintenance slip initialed 'M.R.' — Maya signed into the lower monitoring shaft three days before she vanished. Beneath it is a note: 'PA relay spliced to Room 204 tape deck.'"
+dialogue_text = "A faded maintenance slip signed 'Maya' — she entered the lower monitoring shaft three days before she vanished. Beneath it is a note: 'PA relay spliced to Room 204 tape deck.'"
 grants_clue_id = "pa_relay_note"
 clue_summary = "Maya's slip confirms she entered the lower shaft and spliced the PA relay."
 

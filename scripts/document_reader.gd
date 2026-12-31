@@ -34,7 +34,7 @@ const DOCS := {
 				"OCT 15 — FREIGHT LOG\n\n  [ TORN PAGE ]\n\n  Carbon impression on\n  underlying sheet:\n\n  \"H. LIND — FREIGHT #4\n   Lower Station Courier\n   22:00 Dispatch\"\n\n  ★ Spare Brass Key\n  tucked inside binding!"
 			],
 			[
-				"OCT 16 — Notes\n\n• Maya Rao (Lead Geo)\n  Signed into Lower\n  Monitoring Shaft at\n  18:40.\n\n  No checkout signature\n  recorded.",
+				"OCT 16 — Notes\n\n• Maya (Lead Geo, female)\n  Signed into Lower\n  Monitoring Shaft at\n  18:40.\n\n  No checkout signature\n  recorded.",
 				"CARETAKER NOTE\n\n\"Do NOT enter the\nBoiler Corridor during\nthe whiteout.\n\n  Power relays trip at\n  55 kW load limit.\"\n\n        — N. Novak"
 			],
 		]
@@ -45,18 +45,18 @@ const DOCS := {
 		"style": "binder",
 		"pages": [
 			[
-				"RAW ICE-CORE LOG\nSample Set: KR-09\nLead: Maya Rao\n\n• Fracture Depth: 14.2m\n• Melt Shear: 4.8x Norm\n• Slope Rating:\n   [ CRITICAL ]\n\nRECOMMENDATION:\nHalt ALL drilling\nimmediately.",
+				"RAW ICE-CORE LOG\nSample Set: KR-09\nLead: Maya\n\n• Fracture Depth: 14.2m\n• Melt Shear: 4.8x Norm\n• Slope Rating:\n   [ CRITICAL ]\n\nRECOMMENDATION:\nHalt ALL drilling\nimmediately.",
 				"PUBLISHED COVER SHEET\nApproved By:\nDr. Henrik Lind\n\n• Fracture Depth: 4.1m\n• Slope Rating:\n   [ SAFE ]\n\nNOTE:\nMaya's CRITICAL log\nwas quietly swapped\nbefore filing."
 			],
 		]
 	},
 	"MayaClipboard": {
-		"title": "MAINTENANCE SLIP — M.R.",
+		"title": "MAINTENANCE SLIP — MAYA",
 		"stamp": "VERIFIED",
 		"style": "clipboard",
 		"pages": [
 			[
-				"WORK ORDER #407\nInitialed: M.R.\n(Maya Rao)\n\nDATE: 3 days before\ndisappearance.\n\nLogged entry to:\nLOWER MONITORING SHAFT\nvia Boiler Bulkhead.",
+				"WORK ORDER #407\nSigned: Maya\n\nDATE: 3 days before\nher disappearance.\n\nLogged entry to:\nLOWER MONITORING SHAFT\nvia Boiler Bulkhead.",
 				"HANDWRITTEN NOTE\n(back of slip)\n\n\"PA relay spliced to\nRoom 204 tape deck.\n\nIf power drops at\n22:18, backup reel\nkeeps looping.\nCheck Intercom!\""
 			],
 		]
@@ -78,7 +78,7 @@ const DOCS := {
 		"style": "book",
 		"pages": [
 			[
-				"OCT 16 · 22:12\nLogged By: Maya Rao\n\n\"Lind signed the FALSE\nSAFE sheet today. I\npulled the raw drive &\ncame down here before\nhe could burn it.\"",
+				"OCT 16 · 22:12\nLogged By: Maya\n\n\"Lind signed the FALSE\nSAFE sheet today. I\npulled the raw drive &\ncame down here before\nhe could burn it.\"",
 				"NOTE TO FINDER:\n\n\"I split the Room 204\nArchive key in two:\n • Splice Box (East)\n • Loose Pipe Plate\n\nCombine them, bring\nthe UV Lamp, and\ndecode the Archive!\""
 			],
 		]

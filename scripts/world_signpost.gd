@@ -91,6 +91,8 @@ func _build_beacons(interactables: Node) -> void:
 	for ch in interactables.get_children():
 		if not (ch is StaticBody3D):
 			continue
+		if not ch.visible:
+			continue
 		var clue_id: String = ""
 		if "grants_clue_id" in ch:
 			clue_id = str(ch.grants_clue_id)

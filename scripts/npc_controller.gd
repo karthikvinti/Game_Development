@@ -200,14 +200,52 @@ func stop_talking() -> void:
 	is_talking = false
 	_talk_timer = 0.0
 
+func _get_confrontation_lines() -> Array[String]:
+	var c := GameState.clue_connections
+	var out: Array[String] = []
+	if name == "HenrikLindNPC":
+		if c.has("conn_false_report") and not bool(GameState.story_decisions.get("confronted_lind_report", false)):
+			GameState.story_decisions["confronted_lind_report"] = true
+			GameState.auto_save()
+			out.append("[CONFRONTATION — FALSIFIED KR-09 REPORT]")
+			out.append("Tobi: Your alibi says the slope readings were 'noise.' Maya's raw KR-09 log screams CRITICAL — and you signed SAFE right over it!")
+			out.append("Dr. Lind (rattled): ...That was an internal projection! You have no jurisdiction up here, Officer. Stay out of Room 204!")
+		elif c.has("conn_freight_bribe") and not bool(GameState.story_decisions.get("confronted_lind_bribe", false)):
+			GameState.story_decisions["confronted_lind_bribe"] = true
+			GameState.auto_save()
+			out.append("[CONFRONTATION — FREIGHT #4 PAYOUT]")
+			out.append("Tobi: The torn ledger matches your signed manifest. You bribed the Freight #4 courier to erase Maya's data drive!")
+			out.append("Dr. Lind (voice cracking): Pure coincidence! Take that accusation to the board if you dare — your evidence won't hold up!")
+	elif name == "NadiaNPC" and c.has("conn_maya_safe") and not bool(GameState.story_decisions.get("confronted_nadia_secret", false)):
+		GameState.story_decisions["confronted_nadia_secret"] = true
+		GameState.auto_save()
+		out.append("[CONFRONTATION — WHY MAYA STAYED HIDDEN]")
+		out.append("Tobi: I read the classified dossier and heard Maya on 104.2 MHz. You didn't hide that shaft wheel to trap her — you hid it to keep Lind out!")
+		out.append("Nadia (relieved tears): She begged me to swear silence until someone trustworthy arrived. Bring Lind down at the Final Case Board, Tobi — she's safe below!")
+	elif name == "SorenNPC" and c.has("conn_tram_motive") and not bool(GameState.story_decisions.get("confronted_soren_tram", false)):
+		GameState.story_decisions["confronted_soren_tram"] = true
+		GameState.auto_save()
+		out.append("[CONFRONTATION — TRAM SENSOR SABOTAGE]")
+		out.append("Tobi: Your orange fiber matches the snipped tram cable. You didn't cut it to hurt Maya — you stalled the cable car to trap Dr. Lind here!")
+		out.append("Soren (exhaling): Guilty as charged. Lind tried to rush out before sunrise with the drive. I wasn't letting him take that gondola!")
+	elif name == "ElenaNPC" and c.has("conn_freight_bribe") and not bool(GameState.story_decisions.get("confronted_elena_freight", false)):
+		GameState.story_decisions["confronted_elena_freight"] = true
+		GameState.auto_save()
+		out.append("[CONFRONTATION — FREIGHT #4 WITNESS]")
+		out.append("Elena (lowering voice): I knew it! My long lens caught Lind slipping a thick envelope to the Freight #4 pilot at 22:18. Lock him in on the Final Case Board!")
+	return out
+
 func interact() -> Dictionary:
 	interacted = true
-	var lines: Array[String] = []
-	if conversation_lines.size() > 0:
-		for l in conversation_lines:
-			lines.append(l)
+	var lines: Array[String] = _get_confrontation_lines()
+	if lines.is_empty():
+		if conversation_lines.size() > 0:
+			for l in conversation_lines:
+				lines.append(l)
+		else:
+			lines.append(dialogue_text)
 	else:
-		lines.append(dialogue_text)
+		GameState.play_relay_sfx(true)
 	if name == "ElenaNPC" and not GameState.items_ever_picked.has("sd_card"):
 		GameState.add_item("sd_card")
 		lines.append("[ITEM RECEIVED: Camera SD Card — Select it in your Inventory & insert it into the PA Intercom in this room!]")

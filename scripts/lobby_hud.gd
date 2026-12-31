@@ -71,6 +71,7 @@ var _clue_board_ui: ClueBoard = null
 var _accusation_ui: AccusationPanel = null
 var _ambience: AmbienceManager = null
 var _sound_btn: Button = null
+var _hint_btn: Button = null
 
 signal virtual_interact_pressed()
 signal virtual_torch_pressed()
@@ -247,11 +248,23 @@ func _build_dynamic_ui() -> void:
 	notes_btn.offset_top = 12.0
 	notes_btn.offset_right = 152.0
 	notes_btn.offset_bottom = 48.0
-	notes_btn.text = "Notes (0/18)"
+	notes_btn.text = "Notes (0/29)"
 	notes_btn.focus_mode = Control.FOCUS_NONE
 	notes_btn.modulate = Color(1.0, 0.90, 0.58, 0.96)
 	notes_btn.pressed.connect(toggle_notebook)
 	add_child(notes_btn)
+
+	# Context-sensitive Hint Button beside Notes
+	_hint_btn = Button.new()
+	_hint_btn.offset_left = 160.0
+	_hint_btn.offset_top = 12.0
+	_hint_btn.offset_right = 230.0
+	_hint_btn.offset_bottom = 48.0
+	_hint_btn.text = "Hint"
+	_hint_btn.focus_mode = Control.FOCUS_NONE
+	_hint_btn.modulate = Color(0.72, 0.94, 1.0, 0.95)
+	_hint_btn.pressed.connect(_show_smart_hint)
+	add_child(_hint_btn)
 
 	# Clean Top-Right Buttons (hide keyboard clutter on mobile!)
 	_sound_btn = Button.new()
@@ -354,6 +367,7 @@ func _build_dynamic_ui() -> void:
 		"lind": load("res://assets/art/portraits/lind.png"),
 		"elena": load("res://assets/art/portraits/elena.png"),
 		"soren": load("res://assets/art/portraits/soren.png"),
+		"maya": load("res://assets/art/portraits/maya.png") if ResourceLoader.exists("res://assets/art/portraits/maya.png") else null,
 	}
 	portrait_rect = TextureRect.new()
 	portrait_rect.anchor_left = 0.5
@@ -1003,12 +1017,92 @@ func _commit_pending_clue() -> void:
 	_update_objective()
 	_update_tutorial()
 
+func _show_smart_hint() -> void:
+	var r := room_title.to_upper()
+	var msg := ""
+	if r.find("LOBBY") != -1:
+		if not GameState.clues_found.has("nadia_warning"):
+			msg = "HINT: Walk over to Nadia Novak at the reception desk and tap Interact."
+		elif not GameState.items_ever_picked.has("brass_key"):
+			msg = "HINT: Inspect the Guest Ledger on Nadia's desk to find the Brass Key."
+		elif not GameState.items_ever_picked.has("fuse_35a"):
+			msg = "HINT: Head west into the Observation Lounge to find Elena, Dr. Lind & the 35A Fuse."
+		elif not GameState.boiler_door_unlocked:
+			msg = "HINT: Tap Brass Key in your Inventory, then tap the North-East Boiler Room door."
+		else:
+			msg = "HINT: Enter the unlocked Boiler Room (North-East door)."
+	elif r.find("LOUNGE") != -1:
+		if not GameState.items_ever_picked.has("sd_card"):
+			msg = "HINT: Speak with Elena Morales to receive her Camera SD Card."
+		elif not GameState.intercom_sd_inserted:
+			msg = "HINT: Select SD Card in your Inventory and use it on the wall PA Intercom."
+		elif not GameState.items_ever_picked.has("fuse_35a"):
+			msg = "HINT: Inspect Dr. Lind's leather satchel near the stove for the 35A Fuse."
+		elif not GameState.clues_found.has("lind_alibi"):
+			msg = "HINT: Question Dr. Henrik Lind to log his alibi for the Clue Board!"
+		else:
+			msg = "HINT: Return east to the Lobby and unlock the Boiler Room with the Brass Key."
+	elif r.find("BOILER") != -1:
+		if not GameState.items_ever_picked.has("wire_cutters"):
+			msg = "HINT: Pick up the Insulated Wire Cutters on Soren's workbench."
+		elif not GameState.relay_seal_cut:
+			msg = "HINT: Select Wire Cutters and tap the sealed East-wall Breaker Panel."
+		elif not GameState.relay_b_fuse_installed:
+			msg = "HINT: Select the 35A Fuse (from Lounge) and place it into Relay B."
+		elif not GameState.boiler_power_balanced:
+			msg = "HINT: Flip Relays A (20 kW) ON, B (35 kW) ON, and C (15 kW) OFF for 55 kW!"
+		elif not GameState.items_ever_picked.has("valve_wheel"):
+			msg = "HINT: Search beside the Diesel Generator on the west wall for the Iron Valve Wheel."
+		elif not GameState.hatch_wheel_attached:
+			msg = "HINT: Select the Iron Valve Wheel and attach it to the Lower Shaft Hatch!"
+		else:
+			msg = "HINT: Climb down the open Lower Shaft Hatch to begin Act II!"
+	elif r.find("SHAFT") != -1:
+		if not GameState.items_ever_picked.has("torch_shell"):
+			msg = "HINT: Inspect the Broken Winch on the west side for the UV Lamp Shell."
+		elif not GameState.items_ever_picked.has("key_shaft"):
+			msg = "HINT: Inspect the East-wall Splice Box for the broken Key Shaft."
+		elif not GameState.items_ever_picked.has("uv_battery"):
+			msg = "HINT: Search Maya's Equipment Crate (south-west) for the UV Cell & Tape A."
+		elif not GameState.items_ever_picked.has("key_head"):
+			msg = "HINT: Open the Loose Wall Panel by the south-east drainpipe for the Key Head."
+		elif not bool(GameState.unlocked_locations.get("room_204", false)):
+			msg = "HINT: Select Key Shaft → tap Combine → tap Key Head to craft the 204 Key, then unlock the North door!"
+		else:
+			msg = "HINT: Step through the unlocked North bulkhead into Room 204 Radio Archive."
+	elif r.find("204") != -1:
+		if not GameState.solved_puzzles.get("drawer", false):
+			msg = "HINT: Search the Archive Desk Drawer on the west wall to find 4 hidden clues."
+		elif not GameState.solved_puzzles.get("safe", false):
+			msg = "HINT: Crack the riveted Archive Safe using the frozen clock time: 2-2-1-8."
+		elif not GameState.solved_puzzles.get("cipher", false):
+			msg = "HINT: Decode the Archive Journal (Caesar shift -3 on VKDIW → SHAFT)."
+		elif not GameState.solved_puzzles.get("symbols", false):
+			msg = "HINT: Unlock the Symbol Cabinet with: Moon · Signal · Peak · Reel."
+		elif not GameState.solved_puzzles.get("radio", false):
+			msg = "HINT: Tune the Shortwave Radio right to 104.2 MHz to hear Maya's beacon!"
+		elif not GameState.solved_puzzles.get("audio", false):
+			msg = "HINT: Combine Tape A + Tape B in Inventory, then load the Full Reel on the Tape Deck."
+		elif GameState.clue_connections.size() < 3:
+			msg = "HINT: Open Notes → Clue Board and link 3+ clue pairs (unlocks confrontation lines & Secret Ending!)."
+		else:
+			msg = "HINT: Review the Final Case Board (south-west) to accuse the culprit!"
+	else:
+		msg = "HINT: Explore the room and tap glowing objects to inspect them."
+	GameState.play_tone(540.0, 680.0, 0.08, 0.18)
+	if toast_label:
+		toast_label.text = msg
+		toast_label.modulate.a = 1.0
+		toast_timer = 6.0
+
 func _show_portrait_for_speaker(spk: String) -> void:
 	if not portrait_rect:
 		return
 	var low := spk.to_lower()
 	var key := ""
-	if low.find("nadia") != -1:
+	if low.find("maya") != -1:
+		key = "maya"
+	elif low.find("nadia") != -1:
 		key = "nadia"
 	elif low.find("lind") != -1 or low.find("henrik") != -1:
 		key = "lind"

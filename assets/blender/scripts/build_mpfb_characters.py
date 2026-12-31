@@ -584,6 +584,19 @@ CHARACTERS = [
         "shoes": "shoes06",
         "shoes_tint": (0.20, 0.14, 0.10),
     },
+    {
+        "name": "maya",
+        "macro": {"gender": 0.0, "age": 0.46, "muscle": 0.52, "weight": 0.46, "height": 0.50, "proportions": 0.52, "race": {"asian": 0.65, "caucasian": 0.25, "african": 0.10}},
+        "skin": "young_asian_female",
+        "eye_mat": "brown",
+        "eyebrow": "eyebrow004",
+        "hair": "braid01",
+        "hair_tint": (0.11, 0.075, 0.06),  # Dark wavy braid
+        "outfit": "male_casualsuit05",
+        "outfit_tint": (0.11, 0.28, 0.34),  # Deep teal-slate winter expedition parka
+        "shoes": "shoes03",
+        "shoes_tint": (0.20, 0.13, 0.09),
+    },
 ]
 
 

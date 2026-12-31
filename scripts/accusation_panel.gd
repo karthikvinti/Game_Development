@@ -8,6 +8,7 @@ extends Control
 
 signal replay_requested()
 signal closed()
+signal secret_ending_unlocked()
 
 var _title_lbl: Label
 var _body: VBoxContainer
@@ -240,9 +241,20 @@ static func evaluate_ending(accused: String, timeline: Array, evidence_id: Strin
 
 func _show_ending(res: Dictionary) -> void:
 	_clear()
-	GameState.play_relay_sfx(res["id"] == "true" or res["id"] == "secret")
+	var is_secret: bool = (res["id"] == "secret")
+	GameState.play_relay_sfx(res["id"] == "true" or is_secret)
 	_title_lbl.text = str(res["tag"])
 	_msg(str(res["title"]), res["color"] as Color, 28)
+	if is_secret:
+		if ResourceLoader.exists("res://assets/art/portraits/maya.png"):
+			var pr := TextureRect.new()
+			pr.texture = load("res://assets/art/portraits/maya.png")
+			pr.custom_minimum_size = Vector2(128, 128)
+			pr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			pr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			_body.add_child(pr)
+		emit_signal("secret_ending_unlocked")
 	_msg(str(res["body"]), Color(0.92, 0.95, 0.98, 1.0), 14)
 	_msg(
 		"Clues: %d / %d   ·   Clue Board Theories: %d / %d" % [

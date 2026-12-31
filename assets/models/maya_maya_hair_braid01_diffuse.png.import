@@ -3,22 +3,24 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b07u6wdx1l26q"
-path="res://.godot/imported/maya_maya_hair_braid01_diffuse.png-680c6ff0a63b1ca45b741fc17a07007f.ctex"
+path.s3tc="res://.godot/imported/maya_maya_hair_braid01_diffuse.png-680c6ff0a63b1ca45b741fc17a07007f.s3tc.ctex"
+path.etc2="res://.godot/imported/maya_maya_hair_braid01_diffuse.png-680c6ff0a63b1ca45b741fc17a07007f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "19a01bd4b645db9ac1039989189a419d"
+"md5": "ea67d063f7c0914da183c8a19c63b0f6"
 }
 
 [deps]
 
 source_file="res://assets/models/maya_maya_hair_braid01_diffuse.png"
-dest_files=["res://.godot/imported/maya_maya_hair_braid01_diffuse.png-680c6ff0a63b1ca45b741fc17a07007f.ctex"]
+dest_files=["res://.godot/imported/maya_maya_hair_braid01_diffuse.png-680c6ff0a63b1ca45b741fc17a07007f.s3tc.ctex", "res://.godot/imported/maya_maya_hair_braid01_diffuse.png-680c6ff0a63b1ca45b741fc17a07007f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

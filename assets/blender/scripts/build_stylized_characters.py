@@ -236,19 +236,19 @@ def add_character_accessories(name, rig, body_mesh, eye_mesh, hair_mesh, outfit_
     head_ctr_y = (hmin.y + hmax.y) * 0.5
     head_rx = (hmax.x - hmin.x) * 0.5
 
-    # Exact jawline, neck, chest & waist heights relative to REAL eye height!
-    chin_z = eye_z - 0.145
-    neck_z = eye_z - 0.205
-    chest_z = eye_z - 0.375
-    waist_z = eye_z - 0.625
+    # Exact jawline, neck, chest & waist heights relative to REAL natural 1:1 eye height!
+    chin_z = eye_z - 0.112
+    neck_z = eye_z - 0.165
+    chest_z = eye_z - 0.340
+    waist_z = eye_z - 0.600
 
     chest_y, chest_rx, chest_ry, chest_cy = slice_front_y_and_rx(outfit_mesh, chest_z, 0.055, 0.22)
     waist_y, waist_rx, waist_ry, waist_cy = slice_front_y_and_rx(outfit_mesh, waist_z, 0.055, 0.20)
     upper_y, _, _, _ = slice_front_y_and_rx(outfit_mesh, neck_z - 0.08, 0.04, 0.14)
-    neck_y, neck_rx, neck_ry, neck_cy = slice_front_y_and_rx(body_mesh, neck_z, 0.035, 0.09)
-    neck_rx = min(max(neck_rx, 0.058), 0.082)
-    neck_ry = min(max(neck_ry, 0.056), 0.080)
-    jaw_y, jaw_rx, _, _ = slice_front_y_and_rx(body_mesh, chin_z + 0.02, 0.03, 0.10)
+    neck_y, neck_rx, neck_ry, neck_cy = slice_front_y_and_rx(body_mesh, neck_z, 0.032, 0.08)
+    neck_rx = min(max(neck_rx, 0.052), 0.074)
+    neck_ry = min(max(neck_ry, 0.050), 0.072)
+    jaw_y, jaw_rx, _, _ = slice_front_y_and_rx(body_mesh, chin_z + 0.018, 0.025, 0.085)
 
     print(f"  [{name}] eye_z={eye_z:.3f} neck_z={neck_z:.3f} chest_z={chest_z:.3f} chest_y={chest_y:.3f} htop={head_top_z:.3f}")
 
@@ -273,14 +273,14 @@ def add_character_accessories(name, rig, body_mesh, eye_mesh, hair_mesh, outfit_
         m_lanyard = make_solid_mat("NadiaLanyard", (0.60, 0.16, 0.20), roughness=0.76)
         m_brass = make_solid_mat("NadiaKeysBrass", (0.94, 0.74, 0.28), roughness=0.26, metallic=0.88)
         m_braid = make_solid_mat("NadiaBraid", (0.40, 0.38, 0.37), roughness=0.78)
-        # Round wireframe glasses centered on eyes (verified crisp in v1!)
-        gr = 0.030
-        gy = eye_y - 0.016
-        accs.append(make_ring_acc("Acc_NadiaGlassL", gr, 0.0040, (-eye_span * 0.50, gy, eye_z), (0, 0, 0), m_frame, rig, "head", major_s=18, minor_s=6))
-        accs.append(make_ring_acc("Acc_NadiaGlassR", gr, 0.0040, (eye_span * 0.50, gy, eye_z), (0, 0, 0), m_frame, rig, "head", major_s=18, minor_s=6))
-        accs.append(make_box_acc("Acc_NadiaBridge", (eye_span * 0.34, 0.006, 0.006), (0.0, gy - 0.002, eye_z + 0.005), m_frame, rig, "head"))
+        # Round wireframe glasses sized cleanly for natural 1:1 eye sockets
+        gr = 0.023
+        gy = eye_y - 0.012
+        accs.append(make_ring_acc("Acc_NadiaGlassL", gr, 0.0032, (-eye_span * 0.50, gy, eye_z), (0, 0, 0), m_frame, rig, "head", major_s=18, minor_s=6))
+        accs.append(make_ring_acc("Acc_NadiaGlassR", gr, 0.0032, (eye_span * 0.50, gy, eye_z), (0, 0, 0), m_frame, rig, "head", major_s=18, minor_s=6))
+        accs.append(make_box_acc("Acc_NadiaBridge", (eye_span * 0.34, 0.005, 0.005), (0.0, gy - 0.002, eye_z + 0.004), m_frame, rig, "head"))
         for sx in (-1, 1):
-            accs.append(make_box_acc(f"Acc_NadiaTemple_{sx}", (0.006, 0.11, 0.006), (sx * (eye_span * 0.50 + gr), gy + 0.052, eye_z + 0.006), m_frame, rig, "head"))
+            accs.append(make_box_acc(f"Acc_NadiaTemple_{sx}", (0.005, 0.095, 0.005), (sx * (eye_span * 0.50 + gr), gy + 0.046, eye_z + 0.005), m_frame, rig, "head"))
         # Cream knit turtleneck collar hugging exact neck height
         accs.append(make_ring_acc("Acc_NadiaTurtle", 1.0, 0.30, (0.0, neck_cy, neck_z + 0.01), (math.pi / 2, 0, 0), m_cream, rig, "neck_01", scale=(neck_rx * 1.06, neck_ry * 1.08, 0.11)))
         # Crimson lanyard V + hanging brass keys on cardigan front
@@ -294,13 +294,13 @@ def add_character_accessories(name, rig, body_mesh, eye_mesh, hair_mesh, outfit_
             accs.append(make_sphere_acc(f"Acc_NadiaBraid_{bi}", 0.032 - bi * 0.003, (0.100, upper_y + 0.012 - bi * 0.010, neck_z - 0.01 - bi * 0.044), m_braid, rig, "spine_03", scale=(1.0, 0.85, 1.12)))
 
     elif name == "lind":
-        m_beard = make_solid_mat("LindBeard", (0.60, 0.62, 0.66), roughness=0.84)
-        m_tur = make_solid_mat("LindCharcoal", (0.16, 0.17, 0.20), roughness=0.88)
-        m_brass = make_solid_mat("LindSnaps", (0.82, 0.68, 0.34), roughness=0.32, metallic=0.82)
-        # Sculpted silver-gray beard & mustache hugging REAL jawline & chin cleanly!
-        accs.append(make_sphere_acc("Acc_LindBeardJaw", 0.072, (0.0, jaw_y + 0.056, chin_z + 0.004), m_beard, rig, "head", scale=(1.04, 0.80, 0.68)))
-        accs.append(make_sphere_acc("Acc_LindBeardChin", 0.052, (0.0, jaw_y + 0.028, chin_z - 0.020), m_beard, rig, "head", scale=(0.88, 0.68, 0.64)))
-        accs.append(make_box_acc("Acc_LindMustache", (0.076, 0.024, 0.018), (0.0, jaw_y + 0.012, chin_z + 0.046), m_beard, rig, "head", bevel=0.007))
+        m_beard = make_solid_mat("LindBeard", (0.58, 0.60, 0.64), roughness=0.82)
+        m_tur = make_solid_mat("LindCharcoal", (0.14, 0.15, 0.18), roughness=0.88)
+        m_brass = make_solid_mat("LindSnaps", (0.86, 0.70, 0.34), roughness=0.28, metallic=0.86)
+        # Sculpted silver-gray beard & mustache hugging REAL 1:1 jawline cleanly!
+        accs.append(make_sphere_acc("Acc_LindBeardJaw", 0.054, (0.0, jaw_y + 0.044, chin_z + 0.008), m_beard, rig, "head", scale=(1.04, 0.78, 0.68)))
+        accs.append(make_sphere_acc("Acc_LindBeardChin", 0.040, (0.0, jaw_y + 0.024, chin_z - 0.012), m_beard, rig, "head", scale=(0.88, 0.66, 0.62)))
+        accs.append(make_box_acc("Acc_LindMustache", (0.058, 0.020, 0.014), (0.0, jaw_y + 0.008, chin_z + 0.036), m_beard, rig, "head", bevel=0.005))
         # Dark charcoal turtleneck wrapping exact neck
         accs.append(make_ring_acc("Acc_LindTurtle", 1.0, 0.30, (0.0, neck_cy, neck_z + 0.012), (math.pi / 2, 0, 0), m_tur, rig, "neck_01", scale=(neck_rx * 1.06, neck_ry * 1.08, 0.14)))
         # Brass snaps down parka center
@@ -324,11 +324,11 @@ def add_character_accessories(name, rig, body_mesh, eye_mesh, hair_mesh, outfit_
         m_beanie = make_solid_mat("SorenBeanie", (0.16, 0.17, 0.20), roughness=0.92)
         m_stripe = make_solid_mat("SorenReflective", (0.92, 0.94, 0.96), roughness=0.28, metallic=0.40)
         m_collar = make_solid_mat("SorenCollar", (0.16, 0.17, 0.20), roughness=0.86)
-        # Ribbed dark charcoal beanie hugging REAL head crown neatly in front & top!
-        b_z = eye_z + 0.088
-        b_rx = max(0.106, head_rx * 1.04)
-        accs.append(make_sphere_acc("Acc_SorenBeanie", 1.0, (0.0, head_ctr_y - 0.008, b_z + 0.028), m_beanie, rig, "head", scale=(b_rx, b_rx * 1.12, 0.095)))
-        accs.append(make_ring_acc("Acc_SorenBeanieCuff", 1.0, 0.22, (0.0, head_ctr_y - 0.010, b_z - 0.006), (math.pi / 2, 0, 0), m_beanie, rig, "head", scale=(b_rx * 1.04, b_rx * 1.12, 0.16)))
+        # Ribbed dark charcoal beanie fitted tightly to natural 1:1 head crown!
+        b_z = eye_z + 0.068
+        b_rx = max(0.086, head_rx * 0.98)
+        accs.append(make_sphere_acc("Acc_SorenBeanie", 1.0, (0.0, head_ctr_y - 0.004, b_z + 0.022), m_beanie, rig, "head", scale=(b_rx, b_rx * 1.10, 0.078)))
+        accs.append(make_ring_acc("Acc_SorenBeanieCuff", 1.0, 0.20, (0.0, head_ctr_y - 0.006, b_z - 0.006), (math.pi / 2, 0, 0), m_beanie, rig, "head", scale=(b_rx * 1.04, b_rx * 1.10, 0.14)))
         # Dark turtleneck zipper neck
         accs.append(make_ring_acc("Acc_SorenCollar", 1.0, 0.26, (0.0, neck_cy, neck_z + 0.008), (math.pi / 2, 0, 0), m_collar, rig, "neck_01", scale=(neck_rx * 1.06, neck_ry * 1.08, 0.14)))
         # Crisp silver-white reflective stripes hugging REAL chest & waist!
@@ -345,8 +345,8 @@ def add_character_accessories(name, rig, body_mesh, eye_mesh, hair_mesh, outfit_
         m_bun = make_solid_mat("MayaBun", (0.14, 0.09, 0.07), roughness=0.78)
         # Cream knit turtleneck collar hugging REAL neck
         accs.append(make_ring_acc("Acc_MayaTurtle", 1.0, 0.30, (0.0, neck_cy, neck_z + 0.010), (math.pi / 2, 0, 0), m_cream, rig, "neck_01", scale=(neck_rx * 1.06, neck_ry * 1.08, 0.11)))
-        # Low messy hair bun tucked cleanly behind REAL head back!
-        accs.append(make_sphere_acc("Acc_MayaBun", 0.062, (0.0, head_back_y - 0.020, eye_z - 0.045), m_bun, rig, "head", scale=(1.08, 0.82, 0.90)))
+        # Low messy hair bun tucked cleanly behind REAL 1:1 head back!
+        accs.append(make_sphere_acc("Acc_MayaBun", 0.048, (0.0, head_back_y - 0.014, eye_z - 0.032), m_bun, rig, "head", scale=(1.06, 0.80, 0.88)))
         # Brown leather cross-body strap + brass buckle resting flat across front parka
         accs.append(make_box_acc("Acc_MayaStrap", (0.022, 0.014, 0.28), (-0.01, chest_y + 0.006, chest_z + 0.02), m_strap, rig, "spine_03", rot=(0.0, -0.58, 0.0), bevel=0.003))
         accs.append(make_box_acc("Acc_MayaBuckle", (0.038, 0.018, 0.034), (-0.02, chest_y - 0.002, chest_z + 0.03), m_brass, rig, "spine_03", rot=(0.0, -0.58, 0.0), bevel=0.003))
@@ -472,7 +472,10 @@ def build_stylized(cfg, do_render=False):
             except Exception:
                 pass
 
-    apply_stylized_proportions(rig, meshes, head_scale=cfg.get("head_scale", 1.34), hand_scale=cfg.get("hand_scale", 1.10))
+    h_sc = float(cfg.get("head_scale", 1.0))
+    hd_sc = float(cfg.get("hand_scale", 1.0))
+    if abs(h_sc - 1.0) > 0.01 or abs(hd_sc - 1.0) > 0.01:
+        apply_stylized_proportions(rig, meshes, head_scale=h_sc, hand_scale=hd_sc)
     base.ground_rig_and_meshes(rig, meshes)
     bpy.context.view_layer.update()
 

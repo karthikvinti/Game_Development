@@ -84,71 +84,113 @@ static func aim_bone_dir(
 	return target_global
 
 static func _stylize_mesh(mi: MeshInstance3D, nm: String) -> void:
+	# Free Fire-style crisp stylized PBR shading:
+	#  - Zero comic ink outlines (clean modern 3D silhouettes)
+	#  - Natural athletic proportions (1:1 heads baked cleanly in Blender)
+	#  - Glossy eyes, satin skin, crisp brushed metals & tactical fabric rim lighting!
 	var mesh: Mesh = mi.mesh
 	if mesh == null:
 		return
 	var sc: int = mesh.get_surface_count()
 	for i in range(sc):
 		var orig: Material = mi.get_active_material(i)
-		if orig is BaseMaterial3D:
-			var bm: BaseMaterial3D = orig as BaseMaterial3D
-			var mat_name: String = (nm + " " + bm.resource_name).to_lower()
-			var has_tex: bool = bm.albedo_texture != null
-			var is_hair_or_brow: bool = (
-				mat_name.find("hair") != -1
-				or mat_name.find("brow") != -1
-				or mat_name.find("braid") != -1
-				or mat_name.find("bob") != -1
-				or mat_name.find("short") != -1
-				or mat_name.find("ponytail") != -1
-				or mat_name.find("eyelash") != -1
-			)
-			var is_eye: bool = (mat_name.find("eye") != -1 or mat_name.find("low-poly") != -1) and not is_hair_or_brow
+		if not (orig is BaseMaterial3D):
+			continue
+		var bm: BaseMaterial3D = (orig as BaseMaterial3D).duplicate() as BaseMaterial3D
+		var mat_name: String = (nm + " " + bm.resource_name).to_lower()
+		var has_tex: bool = bm.albedo_texture != null
 
-			# Keep hair alpha cutouts & glossy eyes sharp; apply stepped cel-shading + comic ink outline everywhere else!
-			if is_hair_or_brow and has_tex:
-				var hbm: BaseMaterial3D = bm.duplicate() as BaseMaterial3D
-				hbm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				hbm.alpha_scissor_threshold = 0.42
-				hbm.cull_mode = BaseMaterial3D.CULL_DISABLED
-				hbm.roughness = 0.72
-				hbm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-				mi.set_surface_override_material(i, hbm)
-				continue
+		if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and not (
+			mat_name.find("hair") != -1
+			or mat_name.find("brow") != -1
+			or mat_name.find("braid") != -1
+			or mat_name.find("bob") != -1
+			or mat_name.find("short") != -1
+			or mat_name.find("ponytail") != -1
+			or mat_name.find("eyelash") != -1
+		):
+			mi.set_surface_override_material(i, bm)
+			continue
 
-			if is_eye:
-				var ebm: BaseMaterial3D = bm.duplicate() as BaseMaterial3D
-				ebm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-				ebm.cull_mode = BaseMaterial3D.CULL_BACK
-				ebm.roughness = 0.14
-				ebm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-				mi.set_surface_override_material(i, ebm)
-				continue
+		var is_hair_or_brow: bool = (
+			mat_name.find("hair") != -1
+			or mat_name.find("brow") != -1
+			or mat_name.find("braid") != -1
+			or mat_name.find("bob") != -1
+			or mat_name.find("short") != -1
+			or mat_name.find("ponytail") != -1
+			or mat_name.find("eyelash") != -1
+		)
+		var is_eye: bool = (mat_name.find("eye") != -1 or mat_name.find("low-poly") != -1) and not is_hair_or_brow
+		var is_skin: bool = mat_name.find("skin") != -1 or mat_name.find("body") != -1 or mat_name.find("lips") != -1 or mat_name.find("base") != -1
+		var is_metal: bool = (
+			mat_name.find("gold") != -1
+			or mat_name.find("brass") != -1
+			or mat_name.find("badge") != -1
+			or mat_name.find("buckle") != -1
+			or mat_name.find("key") != -1
+			or mat_name.find("snap") != -1
+			or mat_name.find("compass") != -1
+			or mat_name.find("lens") != -1
+			or mat_name.find("frame") != -1
+			or bm.metallic > 0.55
+		)
+		var is_reflective: bool = mat_name.find("reflective") != -1 or mat_name.find("stripe") != -1
 
-			if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or bm.albedo_color.a < 0.92 or nm.find("_Lens") != -1:
-				continue
+		bm.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+		bm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+		bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bm.next_pass = null
 
-			var toon_mat := ShaderMaterial.new()
-			toon_mat.shader = _toon_shader
-			toon_mat.set_shader_parameter("albedo_color", bm.albedo_color)
-			if has_tex:
-				toon_mat.set_shader_parameter("use_albedo_tex", true)
-				toon_mat.set_shader_parameter("albedo_tex", bm.albedo_texture)
-			else:
-				toon_mat.set_shader_parameter("use_albedo_tex", false)
-			toon_mat.set_shader_parameter("alpha_scissor", 0.0)
-			toon_mat.set_shader_parameter("brightness_boost", 1.12)
-			toon_mat.set_shader_parameter("saturation_boost", 1.24)
-			toon_mat.set_shader_parameter("rim_amount", 0.25)
-			toon_mat.set_shader_parameter("ambient_lift", 0.18)
+		if is_hair_or_brow and has_tex:
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			bm.alpha_scissor_threshold = 0.42
+			bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bm.roughness = 0.52
+			bm.metallic = 0.08
+			bm.rim_enabled = true
+			bm.rim = 0.30
+			bm.rim_tint = 0.38
+		elif is_eye:
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			bm.cull_mode = BaseMaterial3D.CULL_BACK
+			bm.roughness = 0.08
+			bm.metallic = 0.0
+			bm.clearcoat_enabled = true
+			bm.clearcoat = 0.85
+			bm.clearcoat_roughness = 0.06
+		elif is_metal:
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			bm.cull_mode = BaseMaterial3D.CULL_BACK
+			bm.metallic = 0.88
+			bm.roughness = 0.24
+			bm.rim_enabled = true
+			bm.rim = 0.22
+			bm.rim_tint = 0.5
+		elif is_reflective:
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			bm.cull_mode = BaseMaterial3D.CULL_BACK
+			bm.metallic = 0.55
+			bm.roughness = 0.22
+			bm.rim_enabled = true
+			bm.rim = 0.42
+			bm.rim_tint = 0.15
+		elif is_skin:
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			bm.cull_mode = BaseMaterial3D.CULL_BACK
+			bm.metallic = 0.0
+			bm.roughness = 0.56
+			bm.rim_enabled = true
+			bm.rim = 0.24
+			bm.rim_tint = 0.40
+		else:
+			# Crisp tactical outfits, coats, parkas, scarves, leather & boots
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			bm.cull_mode = BaseMaterial3D.CULL_BACK
+			bm.metallic = 0.06
+			bm.roughness = 0.72
+			bm.rim_enabled = true
+			bm.rim = 0.28
+			bm.rim_tint = 0.32
 
-			if not _matches(nm + "_" + bm.resource_name, NO_OUTLINE_TOKENS):
-				var out_mat := ShaderMaterial.new()
-				out_mat.shader = _outline_shader
-				var is_thin: bool = _matches(nm + "_" + bm.resource_name, THIN_OUTLINE_TOKENS)
-				var is_body: bool = mat_name.find("skin") != -1 or mat_name.find("body") != -1 or mat_name.find("base") != -1
-				out_mat.set_shader_parameter("outline_width", 0.0026 if is_thin else (0.0040 if is_body else 0.0052))
-				out_mat.set_shader_parameter("outline_color", Color(0.09, 0.06, 0.055, 1.0))
-				toon_mat.next_pass = out_mat
-
-			mi.set_surface_override_material(i, toon_mat)
+		mi.set_surface_override_material(i, bm)
